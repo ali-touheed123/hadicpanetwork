@@ -19,15 +19,15 @@ export function ServiceStrip({
     >
       {/* Desktop Proportional Service Strip */}
       <div className="hidden lg:flex items-center justify-between px-[2.69%] w-full">
-        <div className="flex items-center gap-[0.60cqw] shrink-0">
+        <div className="flex items-center gap-[calc(0.60*var(--u))] shrink-0">
           {SERVICES.map((service, idx) => {
             const isSelected = activeServiceId === service.id;
             return (
-              <div key={service.id} className="flex items-center gap-[0.60cqw]">
+              <div key={service.id} className="flex items-center gap-[calc(0.60*var(--u))]">
                 <button
                   type="button"
                   onClick={() => onSelectService(service)}
-                  className={`text-[0.66cqw] font-semibold tracking-[0.055em] uppercase whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] ${
+                  className={`text-[calc(0.66*var(--u))] font-semibold tracking-[0.055em] uppercase whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] ${
                     isSelected
                       ? 'text-[#DD5036]'
                       : 'text-[#171717] hover:text-[#DD5036]'
@@ -38,7 +38,7 @@ export function ServiceStrip({
                 {idx < SERVICES.length - 1 && (
                   <span
                     aria-hidden="true"
-                    className="text-[0.60cqw] text-[#171717]/80 select-none"
+                    className="text-[calc(0.60*var(--u))] text-[#171717]/80 select-none"
                   >
                     •
                   </span>
@@ -51,17 +51,17 @@ export function ServiceStrip({
         {/* Hairline Divider */}
         <div
           aria-hidden="true"
-          className="flex-1 h-[1px] bg-[#171717]/25 mx-[1.4cqw]"
+          className="flex-1 h-[1px] bg-[#171717]/25 mx-[calc(1.4*var(--u))]"
         />
 
         {/* Scroll To Explore */}
         <button
           type="button"
           onClick={onScrollExplore}
-          className="group inline-flex items-center gap-[0.55cqw] text-[0.67cqw] font-semibold tracking-[0.06em] uppercase text-[#171717] hover:text-[#DD5036] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"
+          className="group inline-flex items-center gap-[calc(0.55*var(--u))] text-[calc(0.67*var(--u))] font-semibold tracking-[0.06em] uppercase text-[#171717] hover:text-[#DD5036] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"
         >
           <span>SCROLL TO EXPLORE</span>
-          <ArrowDown className="w-[0.95cqw] h-[0.95cqw] stroke-[2] transition-transform duration-200 group-hover:translate-y-0.5" />
+          <ArrowDown className="w-[calc(0.95*var(--u))] h-[calc(0.95*var(--u))] stroke-[2] transition-transform duration-200 group-hover:translate-y-0.5" />
         </button>
       </div>
 

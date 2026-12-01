@@ -27,6 +27,12 @@
   container-type: inline-size;
 }
 
+@media (min-width: 1024px) {
+  .hero-stage {
+    --u: min(1vw, 1.776833svh);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -121,41 +121,7 @@ export default function App() {
             0.55
           );
 
-        // 6. Subtle cursor-based parallax across desktop collage layers
-        const isFinePointer = window.matchMedia('(pointer: fine)').matches;
-        let onMove: ((e: PointerEvent) => void) | null = null;
-        let onLeave: (() => void) | null = null;
-
-        if (isFinePointer) {
-          const parallaxEls = gsap.utils.toArray<HTMLElement>('[data-parallax]');
-          const setters = parallaxEls.map((el) => ({
-            depth: parseFloat(el.dataset.parallax || '0.5'),
-            setX: gsap.quickTo(el, 'x', { duration: 0.65, ease: 'power3.out' }),
-            setY: gsap.quickTo(el, 'y', { duration: 0.65, ease: 'power3.out' }),
-          }));
-
-          onMove = (e: PointerEvent) => {
-            const rect = root.getBoundingClientRect();
-            const nx = (e.clientX - rect.left) / rect.width - 0.5;
-            const ny = (e.clientY - rect.top) / rect.height - 0.5;
-            setters.forEach(({ depth, setX, setY }) => {
-              setX(nx * 18 * depth);
-              setY(ny * 14 * depth);
-            });
-          };
-
-          onLeave = () => {
-            setters.forEach(({ setX, setY }) => {
-              setX(0);
-              setY(0);
-            });
-          };
-
-          root.addEventListener('pointermove', onMove);
-          root.addEventListener('pointerleave', onLeave);
-        }
-
-        // 7. Natural ScrollTrigger depth transition
+        // 6. Natural ScrollTrigger depth transition
         gsap.to('[data-animate="portrait"]', {
           yPercent: -3,
           ease: 'none',
@@ -166,11 +132,6 @@ export default function App() {
             scrub: 0.6,
           },
         });
-
-        return () => {
-          if (onMove) root.removeEventListener('pointermove', onMove);
-          if (onLeave) root.removeEventListener('pointerleave', onLeave);
-        };
       });
     }, heroRef);
 
@@ -220,12 +181,12 @@ export default function App() {
         aria-label="Hadicpa Network Hero"
         className="hero-cqw relative w-full min-h-screen bg-[#F3EDE6] overflow-x-clip flex flex-col justify-between"
       >
-        {/* Desktop aspect-locked stage (exact 1672x941 geometry) */}
-        <div className="hidden lg:block relative w-full aspect-[1672/941] my-auto">
+        {/* Desktop aspect-locked stage (fits cleanly inside 100svh on all desktop viewports) */}
+        <div className="hero-stage hidden lg:block relative w-full h-[calc(56.28*var(--u))] my-auto">
           {/* Navbar bottom hairline divider sits at z-10 beneath skyline z-20 */}
           <div
             aria-hidden="true"
-            className="absolute top-[5.98cqw] left-[2.69%] right-[2.69%] h-[1px] bg-[#171717]/25 pointer-events-none z-10"
+            className="absolute top-[calc(5.98*var(--u))] left-[2.69%] right-[2.69%] h-[1px] bg-[#171717]/25 pointer-events-none z-10"
           />
 
           <Navbar
@@ -248,17 +209,16 @@ export default function App() {
             onCardClick={handleCardClick}
           />
 
-          {/* Hand-drawn vermilion arrow pointing to the smartphone card */}
+          {/* Hand-drawn vermilion arrow pointing to the smartphone card (anchored to right collage scale) */}
           <div
-            data-parallax="0.6"
             data-animate="arrow-vermilion"
-            className="absolute left-[25.72%] top-[68.01%] w-[12.08%] z-30 pointer-events-none select-none will-change-transform"
+            className="absolute right-[calc(62.56*var(--u))] top-[68.44%] w-[calc(11.48*var(--u))] z-30 pointer-events-none select-none"
           >
             <img
               src={arrowVermilion}
               alt=""
               aria-hidden="true"
-              className="w-full h-auto block"
+              className="w-full h-auto block mix-blend-multiply"
               draggable={false}
             />
           </div>
@@ -266,22 +226,22 @@ export default function App() {
           {/* Exact absolute-positioned Left Editorial Column relative to 1672x941 stage */}
           <div className="absolute inset-0 z-30 pointer-events-none">
             {/* Eyebrow (y=190 -> 20.19% of 941) */}
-            <div className="absolute left-[2.75%] top-[20.19%] flex items-center gap-[1.61%]">
+            <div className="absolute left-[2.75%] top-[20.19%] flex items-center gap-[calc(1.50*var(--u))]">
               <span
                 data-animate="eyebrow-text"
-                className="text-[0.75cqw] font-semibold tracking-[0.23em] uppercase text-[#171717] whitespace-nowrap"
+                className="text-[calc(0.75*var(--u))] font-semibold tracking-[0.23em] uppercase text-[#171717] whitespace-nowrap"
               >
                 CREATIVE DIGITAL GROWTH AGENCY
               </span>
               <span
                 data-animate="eyebrow-rule"
                 aria-hidden="true"
-                className="block w-[9.27cqw] h-[1px] bg-[#171717]/30 shrink-0"
+                className="block w-[calc(9.27*var(--u))] h-[1px] bg-[#171717]/35 shrink-0"
               />
             </div>
 
-            {/* Stacked 3-Line Headline (y=240..574 -> top ~ 25.3%) */}
-            <h1 className="absolute left-[2.75%] top-[25.3%] text-[6.02cqw] font-extrabold leading-[0.98] tracking-[-0.030em] text-[#141414]">
+            {/* Stacked 3-Line Headline (y=247..574 -> top ~ 25.9%) */}
+            <h1 className="absolute left-[2.75%] top-[25.9%] text-[calc(6.35*var(--u))] font-extrabold leading-[0.92] tracking-[-0.035em] text-[#141414]">
               <span className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
                 <span data-animate="headline-line" className="block">
                   Good businesses
@@ -294,16 +254,16 @@ export default function App() {
               </span>
               <span className="block overflow-hidden pb-[0.14em] -mb-[0.14em]">
                 <span data-animate="headline-line" className="block">
-                  <em className="italic font-extrabold text-[#DD5036] tracking-[-0.022em] pr-[0.03em]">great</em>{' '}
+                  <em className="italic font-extrabold text-[#DD5036] tracking-[-0.025em] pr-[0.04em]">great</em>{' '}
                   marketing.
                 </span>
               </span>
             </h1>
 
-            {/* Supporting Copy (y=586..664 -> top ~ 62.0%) */}
+            {/* Supporting Copy (y=586..674 -> top ~ 62.2%) */}
             <p
               data-animate="support-copy"
-              className="absolute left-[2.81%] top-[62.0%] w-[36.2%] text-[1.40cqw] font-normal leading-[1.39] tracking-[-0.008em] text-[#171717]/90"
+              className="absolute left-[2.81%] top-[62.2%] w-[calc(35.0*var(--u))] text-[calc(1.38*var(--u))] font-normal leading-[1.38] tracking-[-0.01em] text-[#171717]/90"
             >
               We help ambitious businesses turn their ideas into brands people remember.
             </p>
@@ -311,34 +271,34 @@ export default function App() {
             {/* Primary & Secondary CTAs (y=686..745 -> top ~ 72.9%) */}
             <div
               data-animate="hero-ctas"
-              className="absolute left-[2.81%] top-[72.9%] flex items-center gap-[2.15cqw] pointer-events-auto"
+              className="absolute left-[2.81%] top-[72.9%] flex items-center gap-[calc(2.15*var(--u))] pointer-events-auto"
             >
               <button
                 type="button"
                 onClick={handleTalkClick}
-                className={`group w-[10.05cqw] h-[3.53cqw] rounded-full text-[#F3EDE6] transition-colors duration-200 inline-flex items-center justify-center gap-[0.5cqw] text-[1.03cqw] font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
+                className={`group w-[calc(10.05*var(--u))] h-[calc(3.53*var(--u))] rounded-full text-[#F3EDE6] transition-colors duration-200 inline-flex items-center justify-center gap-[calc(0.5*var(--u))] text-[calc(1.03*var(--u))] font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
                   talkActive
                     ? 'bg-[#DD5036]'
                     : 'bg-[#141414] hover:bg-[#DD5036]'
                 }`}
               >
                 <span>Let&apos;s talk</span>
-                <ArrowUpRight className="w-[1.08cqw] h-[1.08cqw] stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight className="w-[calc(1.08*var(--u))] h-[calc(1.08*var(--u))] stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
 
               <button
                 type="button"
                 onClick={handleExploreCycle}
-                className="group inline-flex items-center gap-[0.45cqw] pb-[0.38cqw] border-b border-[#171717] text-[1.03cqw] font-medium text-[#171717] hover:text-[#DD5036] hover:border-[#DD5036] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
+                className="group inline-flex items-center gap-[calc(0.45*var(--u))] pb-[calc(0.24*var(--u))] border-b border-[#171717] text-[calc(1.03*var(--u))] font-medium text-[#171717] hover:text-[#DD5036] hover:border-[#DD5036] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
               >
                 <span>Explore our work</span>
-                <ArrowDown className="w-[1.02cqw] h-[1.02cqw] stroke-[2] transition-transform duration-200 group-hover:translate-y-0.5" />
+                <ArrowDown className="w-[calc(1.02*var(--u))] h-[calc(1.02*var(--u))] stroke-[2] transition-transform duration-200 group-hover:translate-y-0.5" />
               </button>
             </div>
           </div>
 
-          {/* Bottom Service Strip (y=865..881 -> top ~ 91.9%) */}
-          <div className="absolute left-0 right-0 top-[91.85%] z-40">
+          {/* Bottom Service Strip (y=865..881 -> top ~ 92.1%) */}
+          <div className="absolute left-0 right-0 top-[92.1%] z-40">
             <ServiceStrip
               activeServiceId={activeServiceId}
               onSelectService={handleSelectService}

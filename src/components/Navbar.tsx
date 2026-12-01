@@ -71,7 +71,7 @@ export function Navbar({
       {/* Desktop Proportional Navbar (matches 1672x941 layout) */}
       <div
         data-animate="navbar"
-        className="hidden lg:block relative w-full h-[5.98cqw]"
+        className="hidden lg:block relative w-full h-[calc(5.98*var(--u))]"
       >
 
         {/* Zone 1: Extracted Original Brand Wordmark */}
@@ -82,7 +82,7 @@ export function Navbar({
             onSelectNav('home');
           }}
           aria-label="Hadicpa Network Home"
-          className="absolute left-[2.51%] top-1/2 -translate-y-1/2 w-[11.48cqw] block z-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
+          className="absolute left-[2.51%] top-1/2 -translate-y-1/2 w-[calc(11.48*var(--u))] block z-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
         >
           <img
             src={logoHadicpa}
@@ -95,7 +95,7 @@ export function Navbar({
         {/* Zone 2: Centered Navigation Links + Functional Services Dropdown */}
         <nav
           aria-label="Primary navigation"
-          className="absolute left-[33.79%] top-1/2 -translate-y-1/2 flex items-center gap-[2.52cqw] z-50"
+          className="absolute left-[33.79%] top-1/2 -translate-y-1/2 flex items-center gap-[calc(2.52*var(--u))] z-50"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeNav === link.id;
@@ -121,7 +121,7 @@ export function Navbar({
                       }
                       setIsServicesOpen((prev) => !prev);
                     }}
-                    className={`group inline-flex items-center gap-[0.38cqw] text-[1.03cqw] font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
+                    className={`group inline-flex items-center gap-[calc(0.38*var(--u))] text-[calc(1.03*var(--u))] font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
                       isActive || isServicesOpen
                         ? 'text-[#DD5036]'
                         : 'text-[#171717] hover:text-[#DD5036]'
@@ -129,7 +129,7 @@ export function Navbar({
                   >
                     <span>{link.label}</span>
                     <ChevronDown
-                      className={`w-[0.9cqw] h-[0.9cqw] stroke-[2] transition-transform duration-200 ${
+                      className={`w-[calc(0.9*var(--u))] h-[calc(0.9*var(--u))] stroke-[2] transition-transform duration-200 ${
                         isServicesOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -192,7 +192,7 @@ export function Navbar({
                   e.preventDefault();
                   onSelectNav(link.id);
                 }}
-                className={`relative text-[1.03cqw] font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
+                className={`relative text-[calc(1.03*var(--u))] font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
                   isActive
                     ? 'text-[#DD5036]'
                     : 'text-[#171717] hover:text-[#DD5036]'
@@ -208,10 +208,10 @@ export function Navbar({
         <button
           type="button"
           onClick={onTalkClick}
-          className="group absolute right-[2.69%] top-1/2 -translate-y-1/2 w-[8.43cqw] h-[2.93cqw] rounded-full bg-[#141414] text-[#F3EDE6] hover:bg-[#DD5036] transition-colors duration-200 inline-flex items-center justify-center gap-[0.42cqw] text-[0.98cqw] font-medium whitespace-nowrap shrink-0 cursor-pointer z-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
+          className="group absolute right-[2.69%] top-1/2 -translate-y-1/2 w-[calc(8.43*var(--u))] h-[calc(2.93*var(--u))] rounded-full bg-[#141414] text-[#F3EDE6] hover:bg-[#DD5036] transition-colors duration-200 inline-flex items-center justify-center gap-[calc(0.42*var(--u))] text-[calc(0.98*var(--u))] font-medium whitespace-nowrap shrink-0 cursor-pointer z-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
         >
           <span>Let&apos;s Talk</span>
-          <ArrowUpRight className="w-[1.02cqw] h-[1.02cqw] stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <ArrowUpRight className="w-[calc(1.02*var(--u))] h-[calc(1.02*var(--u))] stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </button>
       </div>
 
