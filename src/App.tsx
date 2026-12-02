@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import arrowVermilion from './assets/extracted/arrow-vermilion.webp';
 import { Navbar } from './components/Navbar';
@@ -10,20 +11,126 @@ import {
   type CollageHighlightTarget,
 } from './components/CollageStage';
 import { ServiceStrip } from './components/ServiceStrip';
+import { WhatWeDoSection } from './components/WhatWeDoSection';
+import { ProcessSection } from './components/ProcessSection';
+import { ConnectedGrowthSection } from './components/ConnectedGrowthSection';
+import { SelectedWorkSection } from './components/SelectedWorkSection';
+import { TestimonialsSection } from './components/TestimonialsSection';
+import { FaqAndCtaSection } from './components/FaqAndCtaSection';
+import { FooterSection } from './components/FooterSection';
+import {
+  CaseStudyDrawer,
+  LegalModal,
+  QuoteModal,
+  ReviewsDrawer,
+  ServicesDrawer,
+} from './components/InteractiveOverlays';
+import { IntroCurtain } from './components/IntroCurtain';
 import type { ServiceItem } from './data/heroContent';
+import type { CoreServiceCard, ProjectCaseStudy } from './data/landingData';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const heroRef = useRef<HTMLElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
   const [activeNav, setActiveNav] = useState<string>('home');
   const [activeServiceId, setActiveServiceId] = useState<string | null>(null);
   const [highlightedCard, setHighlightedCard] = useState<CollageHighlightTarget>(null);
   const [talkActive, setTalkActive] = useState(false);
 
+  // Interactive Overlay State
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+  const [quoteContext, setQuoteContext] = useState<string | undefined>(undefined);
+  const [selectedProject, setSelectedProject] = useState<ProjectCaseStudy | null>(null);
+  const [allProjectsDrawerOpen, setAllProjectsDrawerOpen] = useState(false);
+  const [reviewsDrawerOpen, setReviewsDrawerOpen] = useState(false);
+  const [selectedCoreService, setSelectedCoreService] = useState<CoreServiceCard | null>(null);
+  const [allServicesDrawerOpen, setAllServicesDrawerOpen] = useState(false);
+  const [legalModalType, setLegalModalType] = useState<'privacy' | 'terms' | null>(null);
+
+  // Opening Preloader Curtain State
+  const [introMounted, setIntroMounted] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+  const [heroRevealReady, setHeroRevealReady] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+
+  const handleIntroRevealStart = useCallback(() => {
+    setHeroRevealReady(true);
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroMounted(false);
+    requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('hadicpa:refresh-scroll'));
+    });
+  }, []);
+
+  // Lenis Smooth Inertial Scroll Coordinator synchronized with GSAP ScrollTrigger
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.4,
+    });
+    lenisRef.current = lenis;
+
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const onTick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    const handleRefresh = () => {
+      lenis.resize();
+      ScrollTrigger.refresh();
+    };
+    window.addEventListener('hadicpa:refresh-scroll', handleRefresh);
+    window.addEventListener('resize', handleRefresh);
+
+    return () => {
+      window.removeEventListener('hadicpa:refresh-scroll', handleRefresh);
+      window.removeEventListener('resize', handleRefresh);
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  // Lock background Lenis scroll while intro curtain or interactive drawers/modals are active
+  const isOverlayOpen =
+    introMounted ||
+    quoteModalOpen ||
+    Boolean(selectedProject) ||
+    allProjectsDrawerOpen ||
+    reviewsDrawerOpen ||
+    Boolean(selectedCoreService) ||
+    allServicesDrawerOpen ||
+    Boolean(legalModalType);
+
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (isOverlayOpen) {
+      lenis.stop();
+    } else {
+      lenis.start();
+    }
+  }, [isOverlayOpen]);
+
   useEffect(() => {
     const root = heroRef.current;
-    if (!root) return;
+    if (!root || !heroRevealReady) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
@@ -32,6 +139,7 @@ export default function App() {
       const mm = gsap.matchMedia();
 
       mm.add('(min-width: 1024px)', () => {
+        gsap.set('.hero-stage', { autoAlpha: 1 });
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
         // 1. Navbar subtle entrance
@@ -121,7 +229,7 @@ export default function App() {
             0.55
           );
 
-        // 6. Natural ScrollTrigger depth transition
+        // 6. Subtle portrait parallax + calm Hero hold recede under Section 02 dome
         gsap.to('[data-animate="portrait"]', {
           yPercent: -3,
           ease: 'none',
@@ -130,13 +238,99 @@ export default function App() {
             start: 'top top',
             end: 'bottom top',
             scrub: 0.6,
+            refreshPriority: 10,
           },
         });
+
+        const servicesEl = document.getElementById('services');
+        const heroStageEl = root.querySelector('.hero-stage');
+        if (servicesEl && heroStageEl) {
+          gsap.to(heroStageEl, {
+            scale: 0.96,
+            y: -18,
+            opacity: 0.55,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: servicesEl,
+              start: 'top bottom',
+              end: 'top top',
+              scrub: true,
+              refreshPriority: 10,
+              invalidateOnRefresh: true,
+            },
+          });
+        }
+      });
+
+      mm.add('(max-width: 1023px)', () => {
+        gsap.fromTo(
+          '[data-animate="mobile-hero"]',
+          { y: 18, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.65, ease: 'power3.out' }
+        );
+      });
+
+      // Ensure document-order ScrollTrigger calculation across all sections
+      requestAnimationFrame(() => {
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
       });
     }, heroRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [heroRevealReady]);
+
+  const scrollToSection = (sectionId: string) => {
+    const lenis = lenisRef.current;
+    if (sectionId === 'top') {
+      if (lenis) {
+        lenis.scrollTo(0, {
+          duration: 1.1,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    const target = document.getElementById(sectionId);
+    if (target) {
+      if (lenis) {
+        lenis.scrollTo(target, {
+          duration: 1.15,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+      } else {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
+  const handleOpenQuote = (context?: string) => {
+    setQuoteContext(context);
+    setQuoteModalOpen(true);
+    setTalkActive(true);
+  };
+
+  const handleNavSelect = (id: string) => {
+    setActiveNav(id);
+    if (id === 'home') {
+      setActiveServiceId(null);
+      setHighlightedCard(null);
+      scrollToSection('top');
+    } else if (id === 'services') {
+      scrollToSection('services');
+    } else if (id === 'work') {
+      scrollToSection('work');
+    } else if (id === 'about') {
+      scrollToSection('about');
+    } else if (id === 'insights') {
+      scrollToSection('testimonials');
+    } else if (id === 'contact') {
+      scrollToSection('contact');
+    }
+  };
 
   const handleSelectService = (service: ServiceItem) => {
     setActiveNav('services');
@@ -159,30 +353,41 @@ export default function App() {
       const nextIdx = (order.indexOf(prev) + 1) % order.length;
       return order[nextIdx];
     });
+    scrollToSection('work');
   };
 
   const handleTalkClick = () => {
     setActiveNav('contact');
-    setTalkActive((prev) => !prev);
+    handleOpenQuote('Connected Growth Strategy');
   };
 
   const handleScrollExplore = () => {
-    handleExploreCycle();
-    window.scrollTo({
-      top: document.documentElement.scrollHeight - window.innerHeight,
-      behavior: 'smooth',
-    });
+    scrollToSection('services');
   };
 
   return (
     <main id="top" className="min-h-screen w-full bg-[#F3EDE6] text-[#171717] overflow-x-clip">
-      <section
-        ref={heroRef}
-        aria-label="Hadicpa Network Hero"
-        className="hero-cqw relative w-full min-h-screen bg-[#F3EDE6] overflow-x-clip flex flex-col justify-between"
-      >
+      {introMounted && (
+        <IntroCurtain
+          onRevealStart={handleIntroRevealStart}
+          onComplete={handleIntroComplete}
+        />
+      )}
+
+      {/* SECTION 01 + 02 OVERLAP STAGE: Sticky Hero recedes beneath Section 02's dome */}
+      <div className="relative w-full">
+        {/* SECTION 01: PRESERVED HERO */}
+        <section
+          ref={heroRef}
+          aria-label="Hadicpa Network Hero"
+          className="hero-cqw relative lg:sticky lg:top-0 z-10 w-full min-h-screen bg-[#F3EDE6] overflow-x-clip flex flex-col justify-between"
+        >
         {/* Desktop aspect-locked stage (fits cleanly inside 100svh on all desktop viewports) */}
-        <div className="hero-stage hidden lg:block relative w-full h-[calc(56.28*var(--u))] my-auto">
+        <div
+          className={`hero-stage hidden lg:block relative w-full h-[calc(56.28*var(--u))] my-auto ${
+            heroRevealReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
           {/* Navbar bottom hairline divider sits at z-10 beneath skyline z-20 */}
           <div
             aria-hidden="true"
@@ -192,13 +397,7 @@ export default function App() {
           <Navbar
             activeNav={activeNav}
             activeServiceId={activeServiceId}
-            onSelectNav={(id) => {
-              setActiveNav(id);
-              if (id === 'home') {
-                setActiveServiceId(null);
-                setHighlightedCard(null);
-              }
-            }}
+            onSelectNav={handleNavSelect}
             onSelectService={handleSelectService}
             onTalkClick={handleTalkClick}
           />
@@ -308,18 +507,17 @@ export default function App() {
         </div>
 
         {/* Tablet & Mobile Clean Single-Column Layout (< lg) */}
-        <div className="lg:hidden flex flex-col flex-1 justify-between">
+        <div
+          data-animate="mobile-hero"
+          className={`lg:hidden flex flex-col flex-1 justify-between ${
+            heroRevealReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
           <div>
             <Navbar
               activeNav={activeNav}
               activeServiceId={activeServiceId}
-              onSelectNav={(id) => {
-                setActiveNav(id);
-                if (id === 'home') {
-                  setActiveServiceId(null);
-                  setHighlightedCard(null);
-                }
-              }}
+              onSelectNav={handleNavSelect}
               onSelectService={handleSelectService}
               onTalkClick={handleTalkClick}
             />
@@ -382,6 +580,91 @@ export default function App() {
           />
         </div>
       </section>
+
+      {/* SECTION 02: WHAT WE DO (Slides over sticky Hero via circular portal) */}
+      <WhatWeDoSection
+        onSelectServiceCard={(service) => setSelectedCoreService(service)}
+        onExploreAllServices={() => setAllServicesDrawerOpen(true)}
+      />
+      </div>
+
+      {/* SECTION 03: OUR PROCESS + READY TO GROW TRANSITION */}
+      <ProcessSection
+        onOpenQuote={handleOpenQuote}
+        onStepSelect={(step) => handleOpenQuote(`${step.title} (${step.tag})`)}
+        onScrollNext={() => scrollToSection('about')}
+      />
+
+      {/* SECTION 04: WHY HADICPA NETWORK + THE HADICPA ADVANTAGE + LET'S GROW STRIP */}
+      <ConnectedGrowthSection
+        onSeeServices={() => setAllServicesDrawerOpen(true)}
+        onOpenQuote={handleOpenQuote}
+      />
+
+      {/* SECTION 05: SELECTED WORK */}
+      <SelectedWorkSection
+        onSelectProject={(project) => setSelectedProject(project)}
+        onViewAllProjects={() => setAllProjectsDrawerOpen(true)}
+      />
+
+      {/* SECTION 06: CLIENT TESTIMONIALS + LOGOS */}
+      <TestimonialsSection
+        onViewMoreReviews={() => setReviewsDrawerOpen(true)}
+      />
+
+      {/* SECTIONS 07 & 08: FAQ + LET'S GROW TOGETHER CTA */}
+      <FaqAndCtaSection onOpenQuote={handleOpenQuote} />
+
+      {/* SECTION 09: EDITORIAL FOOTER */}
+      <FooterSection
+        onNavigateSection={scrollToSection}
+        onSelectService={(serviceLabel) => handleOpenQuote(serviceLabel)}
+        onOpenQuote={handleOpenQuote}
+        onOpenLegal={(type) => setLegalModalType(type)}
+      />
+
+      {/* INTERACTIVE DRAWERS & MODALS */}
+      <QuoteModal
+        isOpen={quoteModalOpen}
+        initialContext={quoteContext}
+        onClose={() => {
+          setQuoteModalOpen(false);
+          setTalkActive(false);
+        }}
+      />
+
+      <CaseStudyDrawer
+        project={selectedProject}
+        isAllProjectsMode={allProjectsDrawerOpen}
+        onSelectProject={(project) => setSelectedProject(project)}
+        onStartSimilar={(category) => handleOpenQuote(category)}
+        onClose={() => {
+          setSelectedProject(null);
+          setAllProjectsDrawerOpen(false);
+        }}
+      />
+
+      <ReviewsDrawer
+        isOpen={reviewsDrawerOpen}
+        onClose={() => setReviewsDrawerOpen(false)}
+        onOpenQuote={handleOpenQuote}
+      />
+
+      <ServicesDrawer
+        selectedService={selectedCoreService}
+        isAllServicesOpen={allServicesDrawerOpen}
+        onSelectService={(svc) => setSelectedCoreService(svc)}
+        onOpenQuote={handleOpenQuote}
+        onClose={() => {
+          setSelectedCoreService(null);
+          setAllServicesDrawerOpen(false);
+        }}
+      />
+
+      <LegalModal
+        type={legalModalType}
+        onClose={() => setLegalModalType(null)}
+      />
     </main>
   );
 }
