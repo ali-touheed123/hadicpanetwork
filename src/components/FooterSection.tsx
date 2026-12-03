@@ -1,25 +1,37 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, CheckCircle2, Mail } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, CheckCircle2, Mail, MessageCircle } from 'lucide-react';
 import s09GrowBigger from '../assets/extracted/sections/s09-grow-bigger.webp';
+import { AGENCY_META } from '../data/landingData';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface FooterSectionProps {
   onNavigateSection: (sectionId: string) => void;
   onSelectService: (serviceLabel: string) => void;
+  onOpenPricing: () => void;
   onOpenQuote: (context?: string) => void;
+  onBookCall: (context?: string) => void;
   onOpenLegal: (type: 'privacy' | 'terms') => void;
 }
+
+const FOOTER_BRAND_LETTERS = ['H', 'A', 'D', 'I', 'C', 'P', 'A'];
 
 export function FooterSection({
   onNavigateSection,
   onSelectService,
+  onOpenPricing,
   onOpenQuote,
+  onBookCall,
   onOpenLegal,
 }: FooterSectionProps) {
   const footerRef = useRef<HTMLElement>(null);
+  const wordmarkWrapRef = useRef<HTMLDivElement>(null);
+  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const dotRef = useRef<HTMLSpanElement>(null);
+  const networkRef = useRef<HTMLSpanElement>(null);
+
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'error' | 'success'>('idle');
   const [message, setMessage] = useState('');
@@ -38,7 +50,7 @@ export function FooterSection({
           trigger: footer,
           start: 'top 84%',
           once: true,
-          refreshPriority: 2,
+          refreshPriority: 1,
         },
       });
 
@@ -52,6 +64,85 @@ export function FooterSection({
         { y: 14, opacity: 0, duration: 0.5 },
         '-=0.3'
       );
+
+      // Monumental bottom wordmark: fast pop-up + sustained up-and-down elastic bounce
+      const wordmarkWrap = wordmarkWrapRef.current;
+      const letters = letterRefs.current.filter(Boolean) as HTMLSpanElement[];
+      const dot = dotRef.current;
+      const network = networkRef.current;
+
+      if (wordmarkWrap && letters.length && dot && network) {
+        const popTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: wordmarkWrap,
+            start: 'top 94%',
+            toggleActions: 'play none none reset',
+            refreshPriority: 1,
+          },
+        });
+
+        popTl
+          .fromTo(
+            letters,
+            { opacity: 0 },
+            {
+              opacity: 1,
+              duration: 0.14,
+              stagger: 0.024,
+              ease: 'power1.out',
+            },
+            0
+          )
+          .fromTo(
+            letters,
+            { y: 92, scaleY: 0.86 },
+            {
+              y: 0,
+              scaleY: 1,
+              duration: 1.65,
+              stagger: 0.032,
+              ease: 'elastic.out(1.2, 0.3)',
+              force3D: true,
+            },
+            0
+          )
+          .fromTo(
+            dot,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.12, ease: 'power1.out' },
+            0.06
+          )
+          .fromTo(
+            dot,
+            { y: 124, scaleX: 0.84, scaleY: 1.24 },
+            {
+              y: 0,
+              scaleX: 1,
+              scaleY: 1,
+              duration: 1.85,
+              ease: 'elastic.out(1.38, 0.25)',
+              force3D: true,
+            },
+            0.06
+          )
+          .fromTo(
+            network,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.16, ease: 'power1.out' },
+            0.08
+          )
+          .fromTo(
+            network,
+            { y: 40 },
+            {
+              y: 0,
+              duration: 1.35,
+              ease: 'elastic.out(1.05, 0.36)',
+              force3D: true,
+            },
+            0.08
+          );
+      }
     }, footerRef);
 
     return () => ctx.revert();
@@ -74,9 +165,11 @@ export function FooterSection({
   const quickLinks = [
     { label: 'Home', target: 'top' },
     { label: 'Services', target: 'services' },
+    { label: 'Pricing', target: 'pricing-drawer' },
     { label: 'Our Work', target: 'work' },
-    { label: 'Testimonials', target: 'testimonials' },
+    { label: 'About', target: 'about' },
     { label: 'FAQ', target: 'faq' },
+    { label: 'Book a Call', target: 'book-call' },
     { label: 'Contact', target: 'contact-modal' },
   ];
 
@@ -84,8 +177,6 @@ export function FooterSection({
     'Digital Marketing',
     'Email Marketing',
     'Social Media Marketing',
-    'Brand Strategy',
-    'Content Creation',
   ];
 
   return (
@@ -100,37 +191,31 @@ export function FooterSection({
         <div className="h-[1px] w-full bg-white/10" />
       </div>
 
-      {/* Bottom-left Vermilion Accent */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 120"
-        className="hidden sm:block absolute left-0 bottom-0 w-32 lg:w-40 h-auto pointer-events-none z-0"
-      >
-        <polygon points="0,42 42,20 145,120 0,120" fill="#DD5036" />
-      </svg>
-
-      <div className="relative z-10 w-full px-5 sm:px-8 lg:px-[2.75%] pt-12 sm:pt-16 pb-10">
+      <div className="relative z-10 w-full px-5 sm:px-8 lg:px-[2.75%] pt-12 sm:pt-16 pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 items-start">
-          {/* Col 1: Brand Lockup & Newsletter */}
+          {/* Col 1: Tagline, Regional Coverage & Newsletter (Monumental Name Lives at Bottom) */}
           <div data-s09-col className="lg:col-span-5">
-            <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-              <div className="text-[28px] sm:text-[32px] font-extrabold leading-[0.95] tracking-[-0.03em] text-[#F3EDE6]">
-                Hadicpa
-                <br />
-                Network<span className="text-[#DD5036]">.</span>
-              </div>
-              <span aria-hidden="true" className="w-12 h-[1px] bg-white/30 hidden sm:block" />
-              <span className="text-[12.5px] sm:text-[13px] text-[#EAE3DB]/80 font-medium">
-                Strategy. Creativity. Results.
+            <div className="flex items-center gap-3.5">
+              <span className="text-[11px] font-bold tracking-[0.18em] uppercase text-[#DD5036] whitespace-nowrap">
+                {AGENCY_META.legalName}
+              </span>
+              <span aria-hidden="true" className="w-12 h-[1px] bg-white/25 shrink-0" />
+              <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#EAE3DB]/65 whitespace-nowrap">
+                US &amp; GULF
               </span>
             </div>
 
-            <p className="mt-6 text-[14px] sm:text-[15px] leading-[1.5] text-[#EAE3DB]/78 max-w-[38ch]">
-              Let&apos;s grow together. Subscribe to our newsletter for the latest insights, tips and updates.
+            <p className="mt-4 font-editorial text-[clamp(1.45rem,2.2vw,1.9rem)] font-bold leading-[1.15] tracking-[-0.02em] text-[#F3EDE6] max-w-[26ch]">
+              More reach. More leads.{' '}
+              <em className="italic text-[#DD5036]">More growth.</em>
+            </p>
+
+            <p className="mt-3 text-[13.5px] sm:text-[14.5px] leading-[1.55] text-[#EAE3DB]/75 max-w-[40ch]">
+              Serving the {AGENCY_META.regions}. Subscribe for practical marketing notes, or message our team directly.
             </p>
 
             {/* Newsletter Pill Form */}
-            <form onSubmit={handleSubscribe} noValidate className="mt-5 max-w-[440px]">
+            <form onSubmit={handleSubscribe} noValidate className="mt-6 max-w-[440px]">
               <div className="flex items-center rounded-full border border-white/45 bg-[#161513] p-1 pl-4 focus-within:border-[#DD5036] transition-colors">
                 <Mail className="w-4 h-4 text-[#EAE3DB]/70 shrink-0 mr-2.5" />
                 <label htmlFor="footer-newsletter-email" className="sr-only">
@@ -178,7 +263,7 @@ export function FooterSection({
             <h3 className="text-[13.5px] font-bold text-[#DD5036] pb-2 border-b border-white/25 inline-block">
               Quick Links
             </h3>
-            <ul className="mt-4 flex flex-col gap-2.5">
+            <ul className="mt-4 flex flex-col gap-2">
               {quickLinks.map((item) => (
                 <li key={item.label}>
                   <button
@@ -186,6 +271,10 @@ export function FooterSection({
                     onClick={() => {
                       if (item.target === 'contact-modal') {
                         onOpenQuote('Contact Inquiry');
+                      } else if (item.target === 'book-call') {
+                        onBookCall('Discovery Call');
+                      } else if (item.target === 'pricing-drawer') {
+                        onOpenPricing();
                       } else {
                         onNavigateSection(item.target);
                       }
@@ -199,12 +288,12 @@ export function FooterSection({
             </ul>
           </div>
 
-          {/* Col 3: Our Services */}
+          {/* Col 3: Core Services & Contact Details */}
           <div data-s09-col className="lg:col-span-3">
             <h3 className="text-[13.5px] font-bold text-[#DD5036] pb-2 border-b border-white/25 inline-block">
-              Our Services
+              Core Services &amp; Contact
             </h3>
-            <ul className="mt-4 flex flex-col gap-2.5">
+            <ul className="mt-4 flex flex-col gap-2">
               {footerServices.map((service) => (
                 <li key={service}>
                   <button
@@ -217,6 +306,20 @@ export function FooterSection({
                 </li>
               ))}
             </ul>
+
+            <div className="mt-5 pt-4 border-t border-white/12 flex flex-col gap-1.5 text-[12.5px] text-[#EAE3DB]/75">
+              <a
+                href={AGENCY_META.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-[#F3EDE6] font-semibold hover:text-[#DD5036] transition-colors w-fit"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#DD5036]" />
+                <span>WhatsApp: {AGENCY_META.whatsappDisplay}</span>
+              </a>
+              <div>Hours: {AGENCY_META.workingHours}</div>
+              <div>{AGENCY_META.replyWindow}</div>
+            </div>
           </div>
 
           {/* Col 4: Follow Us + Handwritten Grow Bigger */}
@@ -226,7 +329,6 @@ export function FooterSection({
             </h3>
 
             <div className="mt-4 flex items-center gap-2.5">
-              {/* LinkedIn */}
               <a
                 href="#contact"
                 onClick={(e) => {
@@ -238,7 +340,6 @@ export function FooterSection({
               >
                 in
               </a>
-              {/* X */}
               <a
                 href="#contact"
                 onClick={(e) => {
@@ -250,7 +351,6 @@ export function FooterSection({
               >
                 &#120143;
               </a>
-              {/* Instagram */}
               <a
                 href="#contact"
                 onClick={(e) => {
@@ -266,7 +366,6 @@ export function FooterSection({
                   <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
                 </svg>
               </a>
-              {/* YouTube */}
               <a
                 href="#contact"
                 onClick={(e) => {
@@ -287,6 +386,7 @@ export function FooterSection({
                 src={s09GrowBigger}
                 alt="Grow Bigger."
                 referrerPolicy="no-referrer"
+                decoding="async"
                 className="w-full h-auto block"
                 draggable={false}
               />
@@ -294,9 +394,61 @@ export function FooterSection({
           </div>
         </div>
 
+        {/* Monumental Full-Width Bottom Brand Wordmark (Clickable back-to-top + elastic bounce) */}
+        <div
+          ref={wordmarkWrapRef}
+          className="mt-10 sm:mt-14 pt-12 sm:pt-16 pb-4 border-t border-white/12 select-none overflow-x-clip"
+        >
+          <button
+            type="button"
+            onClick={() => onNavigateSection('top')}
+            aria-label="Hadicpa Network — Click to scroll back to top"
+            className="group w-full text-left flex flex-col items-start cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#DD5036]"
+          >
+            <div className="w-full flex items-baseline leading-none">
+              <div className="flex items-baseline text-[clamp(3.3rem,15.5vw,14rem)] font-extrabold tracking-[-0.045em] text-[#F3EDE6] group-hover:text-white transition-colors duration-200 leading-[0.84]">
+                {FOOTER_BRAND_LETTERS.map((char, idx) => (
+                  <span
+                    key={`${char}-${idx}`}
+                    className="inline-block"
+                  >
+                    <span
+                      ref={(el) => {
+                        letterRefs.current[idx] = el;
+                      }}
+                      className="inline-block will-change-transform origin-bottom"
+                    >
+                      {char}
+                    </span>
+                  </span>
+                ))}
+              </div>
+
+              <span
+                ref={dotRef}
+                className="inline-block ml-[0.08em] w-[clamp(0.75rem,2.75vw,2.5rem)] aspect-square rounded-full bg-[#DD5036] will-change-transform shrink-0 origin-bottom"
+              />
+            </div>
+
+            <div className="w-full mt-3 sm:mt-4 pl-[0.2em] flex items-center justify-between gap-4">
+              <span
+                ref={networkRef}
+                className="block text-[clamp(0.8rem,2.4vw,1.9rem)] font-medium tracking-[0.72em] text-[#EAE3DB]/78 uppercase will-change-transform"
+              >
+                NETWORK
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#EAE3DB]/45 group-hover:text-[#DD5036] transition-colors shrink-0">
+                <span className="hidden sm:inline">Back to top</span>
+                <ArrowUp className="w-4 h-4 stroke-[2.2] transition-transform duration-200 group-hover:-translate-y-1" />
+              </span>
+            </div>
+          </button>
+        </div>
+
         {/* Bottom Legal Bar */}
-        <div className="mt-12 pt-6 border-t border-white/25 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-[#EAE3DB]/70">
-          <p>&copy; 2025 Hadicpa Network. All rights reserved.</p>
+        <div className="mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-[#EAE3DB]/70">
+          <p>&copy; {AGENCY_META.copyrightYear} {AGENCY_META.legalName}. All rights reserved. · {AGENCY_META.regions}</p>
           <div className="flex items-center gap-3">
             <button
               type="button"

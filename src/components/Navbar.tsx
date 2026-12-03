@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
 import logoHadicpa from '../assets/extracted/logo-hadicpa.webp';
-import { NAV_LINKS, SERVICES, type ServiceItem } from '../data/heroContent';
+import { DIGITAL_DISCIPLINES, NAV_LINKS, SERVICES, type ServiceItem } from '../data/heroContent';
 
 interface NavbarProps {
   activeNav: string;
   activeServiceId: string | null;
   onSelectNav: (navId: string) => void;
   onSelectService: (service: ServiceItem) => void;
-  onTalkClick: () => void;
+  onQuoteClick: () => void;
+  onOpenPricing: () => void;
 }
 
 export function Navbar({
@@ -16,7 +17,8 @@ export function Navbar({
   activeServiceId,
   onSelectNav,
   onSelectService,
-  onTalkClick,
+  onQuoteClick,
+  onOpenPricing,
 }: NavbarProps) {
   const [isServicesOpen, setIsServicesOpen] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -73,16 +75,15 @@ export function Navbar({
         data-animate="navbar"
         className="hidden lg:block relative w-full h-[calc(5.98*var(--u))]"
       >
-
-        {/* Zone 1: Extracted Original Brand Wordmark */}
+        {/* Zone 1: Original Brand Wordmark */}
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
             onSelectNav('home');
           }}
-          aria-label="Hadicpa Network Home"
-          className="absolute left-[2.51%] top-1/2 -translate-y-1/2 w-[calc(11.48*var(--u))] block z-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
+          aria-label="Hadicpa Network — Scroll to top"
+          className="absolute left-[2.51%] top-1/2 -translate-y-1/2 w-[calc(11.48*var(--u))] block z-50 cursor-pointer transition-opacity duration-200 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
         >
           <img
             src={logoHadicpa}
@@ -92,10 +93,10 @@ export function Navbar({
           />
         </a>
 
-        {/* Zone 2: Centered Navigation Links + Functional Services Dropdown */}
+        {/* Zone 2: Centered Navigation Links + 3-Core Services Dropdown */}
         <nav
           aria-label="Primary navigation"
-          className="absolute left-[33.79%] top-1/2 -translate-y-1/2 flex items-center gap-[calc(2.52*var(--u))] z-50"
+          className="absolute left-[31.8%] top-1/2 -translate-y-1/2 flex items-center gap-[calc(2.25*var(--u))] z-50"
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeNav === link.id;
@@ -138,8 +139,8 @@ export function Navbar({
                   {isServicesOpen && (
                     <div
                       role="menu"
-                      aria-label="Services menu"
-                      className="absolute left-0 top-full mt-3 w-[290px] bg-[#F3EDE6] border border-[#171717]/15 shadow-[0_14px_34px_rgba(23,23,23,0.09)] py-2 z-50"
+                      aria-label="Core Services menu"
+                      className="absolute left-0 top-full mt-3 w-[328px] bg-[#F3EDE6] border border-[#171717]/15 shadow-[0_14px_34px_rgba(23,23,23,0.09)] py-2 z-50"
                     >
                       {SERVICES.map((service) => {
                         const selected = activeServiceId === service.id;
@@ -152,7 +153,7 @@ export function Navbar({
                               onSelectService(service);
                               setIsServicesOpen(false);
                             }}
-                            className={`w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer ${
+                            className={`w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer ${
                               selected
                                 ? 'bg-[#171717] text-[#F3EDE6]'
                                 : 'text-[#171717] hover:bg-[#171717]/5'
@@ -169,6 +170,15 @@ export function Navbar({
                               >
                                 {service.shortDesc}
                               </div>
+                              {service.id === 'digital-marketing' && (
+                                <div
+                                  className={`text-[10.5px] font-medium tracking-[0.04em] mt-1 ${
+                                    selected ? 'text-[#DD5036]' : 'text-[#DD5036]'
+                                  }`}
+                                >
+                                  Includes {DIGITAL_DISCIPLINES.join(' · ')}
+                                </div>
+                              )}
                             </div>
                             <ArrowUpRight
                               className={`w-3.5 h-3.5 shrink-0 ${
@@ -178,9 +188,43 @@ export function Navbar({
                           </button>
                         );
                       })}
+
+                      <div className="mt-1 pt-2 border-t border-[#171717]/12 px-4 pb-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsServicesOpen(false);
+                            onOpenPricing();
+                          }}
+                          className="w-full flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-[#171717] hover:text-[#DD5036] transition-colors py-1 cursor-pointer"
+                        >
+                          <span>View Custom Pricing &amp; Scope</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#DD5036]" />
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
+              );
+            }
+
+            if (link.id === 'pricing') {
+              return (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectNav('pricing');
+                    onOpenPricing();
+                  }}
+                  className={`relative text-[calc(1.03*var(--u))] font-medium tracking-[-0.01em] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
+                    isActive
+                      ? 'text-[#DD5036]'
+                      : 'text-[#171717] hover:text-[#DD5036]'
+                  }`}
+                >
+                  {link.label}
+                </button>
               );
             }
 
@@ -207,10 +251,10 @@ export function Navbar({
         {/* Zone 3: Top-Right Primary Action Pill */}
         <button
           type="button"
-          onClick={onTalkClick}
-          className="group absolute right-[2.69%] top-1/2 -translate-y-1/2 w-[calc(8.43*var(--u))] h-[calc(2.93*var(--u))] rounded-full bg-[#141414] text-[#F3EDE6] hover:bg-[#DD5036] transition-colors duration-200 inline-flex items-center justify-center gap-[calc(0.42*var(--u))] text-[calc(0.98*var(--u))] font-medium whitespace-nowrap shrink-0 cursor-pointer z-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
+          onClick={onQuoteClick}
+          className="group absolute right-[2.69%] top-1/2 -translate-y-1/2 px-[calc(1.3*var(--u))] h-[calc(2.93*var(--u))] rounded-full bg-[#141414] text-[#F3EDE6] hover:bg-[#DD5036] transition-colors duration-200 inline-flex items-center justify-center gap-[calc(0.42*var(--u))] text-[calc(0.95*var(--u))] font-medium whitespace-nowrap shrink-0 cursor-pointer z-40 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
         >
-          <span>Let&apos;s Talk</span>
+          <span>Get a Free Quote</span>
           <ArrowUpRight className="w-[calc(1.02*var(--u))] h-[calc(1.02*var(--u))] stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </button>
       </div>
@@ -226,8 +270,8 @@ export function Navbar({
             e.preventDefault();
             onSelectNav('home');
           }}
-          aria-label="Hadicpa Network Home"
-          className="block w-[132px] sm:w-[152px] shrink-0"
+          aria-label="Hadicpa Network — Scroll to top"
+          className="block w-[124px] sm:w-[148px] shrink-0 cursor-pointer transition-opacity duration-200 hover:opacity-80"
         >
           <img
             src={logoHadicpa}
@@ -237,13 +281,13 @@ export function Navbar({
           />
         </a>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={onTalkClick}
-            className="group px-4 py-2 rounded-full bg-[#141414] text-[#F3EDE6] hover:bg-[#DD5036] transition-colors duration-200 inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={onQuoteClick}
+            className="group px-3.5 py-2 rounded-full bg-[#141414] text-[#F3EDE6] hover:bg-[#DD5036] transition-colors duration-200 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span>Let&apos;s Talk</span>
+            <span>Get a Free Quote</span>
             <ArrowUpRight className="w-3.5 h-3.5 stroke-[2]" />
           </button>
 
@@ -304,6 +348,25 @@ export function Navbar({
                       </div>
                     )}
                   </div>
+                );
+              }
+
+              if (link.id === 'pricing') {
+                return (
+                  <button
+                    key={link.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectNav('pricing');
+                      onOpenPricing();
+                      setIsMobileOpen(false);
+                    }}
+                    className={`text-left text-base font-medium py-1 border-b border-[#171717]/10 ${
+                      activeNav === link.id ? 'text-[#DD5036]' : 'text-[#171717]'
+                    }`}
+                  >
+                    {link.label}
+                  </button>
                 );
               }
 

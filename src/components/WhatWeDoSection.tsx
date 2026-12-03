@@ -10,11 +10,13 @@ gsap.registerPlugin(ScrollTrigger);
 interface WhatWeDoSectionProps {
   onSelectServiceCard: (service: CoreServiceCard) => void;
   onExploreAllServices: () => void;
+  onOpenPricing: () => void;
 }
 
 export function WhatWeDoSection({
   onSelectServiceCard,
   onExploreAllServices,
+  onOpenPricing,
 }: WhatWeDoSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -151,9 +153,9 @@ export function WhatWeDoSection({
 
               <p
                 data-s02-copy
-                className="mt-6 text-[15px] sm:text-[17px] leading-[1.48] text-[#EAE3DB]/78 max-w-[38ch]"
+                className="mt-6 text-[15px] sm:text-[17px] leading-[1.48] text-[#EAE3DB]/78 max-w-[40ch]"
               >
-                We bring digital, email and social media marketing together to help businesses grow.
+                One in-house team uniting digital marketing (SEO, paid ads, CRO &amp; analytics), email automation, and social media under one clear plan.
               </p>
             </div>
 
@@ -209,6 +211,7 @@ export function WhatWeDoSection({
                           src={service.image}
                           alt={service.imageAlt}
                           referrerPolicy="no-referrer"
+                          decoding="async"
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           draggable={false}
                         />
@@ -238,8 +241,8 @@ export function WhatWeDoSection({
             </div>
           </div>
 
-          {/* Bottom Hairline + Explore All Services */}
-          <div data-s02-footer-cta className="mt-14 lg:mt-16 flex items-center gap-5">
+          {/* Bottom Hairline + Explore Services & Custom Pricing */}
+          <div data-s02-footer-cta className="mt-14 lg:mt-16 flex flex-wrap items-center gap-5">
             <button
               type="button"
               onClick={onExploreAllServices}
@@ -248,7 +251,18 @@ export function WhatWeDoSection({
               <span>EXPLORE ALL SERVICES</span>
               <ArrowRight className="w-4 h-4 text-[#DD5036] stroke-[2] transition-transform duration-200 group-hover:translate-x-1" />
             </button>
-            <span aria-hidden="true" className="flex-1 h-[1px] bg-white/18" />
+            <span aria-hidden="true" className="hidden sm:inline-block text-white/25">
+              /
+            </span>
+            <button
+              type="button"
+              onClick={onOpenPricing}
+              className="group inline-flex items-center gap-2 text-[11px] sm:text-[12px] font-semibold tracking-[0.16em] uppercase text-[#EAE3DB]/75 hover:text-[#DD5036] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#DD5036]"
+            >
+              <span>CUSTOM PRICING &amp; SCOPE</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#DD5036] stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+            <span aria-hidden="true" className="flex-1 min-w-[40px] h-[1px] bg-white/18" />
           </div>
         </div>
       </div>

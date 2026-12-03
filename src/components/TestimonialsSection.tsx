@@ -4,7 +4,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Star } from 'lucide-react';
 import s06Woman from '../assets/extracted/sections/s06-woman.webp';
 import { TESTIMONIALS, type TestimonialItem } from '../data/landingData';
-import { ArcDomeCurtain, ClientLogoStrip, CurvedWaveEdge, VermilionScribble } from './EditorialDecor';
+import {
+  ClientLogoStrip,
+  CurvedWaveEdge,
+  VermilionScribble,
+} from './EditorialDecor';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -16,6 +20,7 @@ export function TestimonialsSection({
   onViewMoreReviews,
 }: TestimonialsSectionProps) {
   const [startIdx, setStartIdx] = useState(0);
+  const [focusedSlot, setFocusedSlot] = useState(0);
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -27,18 +32,34 @@ export function TestimonialsSection({
     if (prefersReducedMotion) return;
 
     const ctx = gsap.context(() => {
-      // Single strict 1-2-3 Master Timeline
+      // Framed dark monolith unfolds seamlessly to full-bleed width on scroll
+      gsap.fromTo(
+        stage,
+        { clipPath: 'inset(0% 4.5% 0% 4.5% round 28px)' },
+        {
+          clipPath: 'inset(0% 0% 0% 0% round 0px)',
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: stage,
+            start: 'top 92%',
+            end: 'top 38%',
+            scrub: 0.25,
+            refreshPriority: 4,
+          },
+        }
+      );
+
+      // Single strict 1-2-3 Master Timeline for header & copy
       const tl = gsap.timeline({
         defaults: { ease: 'power3.out' },
         scrollTrigger: {
           trigger: stage,
-          start: 'top 72%',
+          start: 'top 74%',
           once: true,
-          refreshPriority: 5,
+          refreshPriority: 4,
         },
       });
 
-      // Beat 1: Eyebrow, rule & carousel controls
       tl.from('[data-s06-eyebrow-text]', { y: 12, opacity: 0, duration: 0.45 })
         .from(
           '[data-s06-eyebrow-rule]',
@@ -46,21 +67,59 @@ export function TestimonialsSection({
           '-=0.32'
         )
         .from('[data-s06-arrows]', { opacity: 0, y: 10, duration: 0.4 }, '-=0.32')
-        // Beat 2: Masked serif headline -> copy -> CTA -> Portrait semicircle & cutout
         .from(
           '[data-s06-headline-line]',
           { yPercent: 108, duration: 0.7, stagger: 0.08, ease: 'power4.out' },
           '-=0.28'
         )
         .from('[data-s06-intro]', { y: 16, opacity: 0, duration: 0.48, stagger: 0.08 }, '-=0.35')
-        .from('[data-s06-portrait-wrap]', { y: 32, opacity: 0, duration: 0.65 }, '-=0.35')
-        // Beat 3: 3 ivory testimonial cards -> unobstructed client logo strip
-        .from(
-          '[data-s06-card]',
-          { y: 40, opacity: 0, duration: 0.65, stagger: 0.1 },
-          '-=0.45'
-        )
-        .from('[data-s06-logos]', { y: 18, opacity: 0, duration: 0.5 }, '-=0.25');
+        .from('[data-s06-logos]', { y: 18, opacity: 0, duration: 0.5 }, '-=0.2');
+
+      // Counter-parallax portrait rise synced to scroll
+      gsap.fromTo(
+        '[data-s06-portrait-wrap]',
+        { y: 36 },
+        {
+          y: -12,
+          ease: 'none',
+          force3D: true,
+          scrollTrigger: {
+            trigger: stage,
+            start: 'top 90%',
+            end: 'bottom 25%',
+            scrub: true,
+            refreshPriority: 4,
+          },
+        }
+      );
+
+      // Scroll-scrubbed card deck fan-out on entry
+      const cards = gsap.utils.toArray<HTMLElement>('[data-s06-card]', stage);
+      if (cards.length) {
+        gsap.fromTo(
+          cards,
+          {
+            y: 44,
+            opacity: 0.25,
+            rotate: (i: number) => (i === 0 ? -4 : i === 2 ? 4 : 0),
+          },
+          {
+            y: 0,
+            opacity: 1,
+            rotate: 0,
+            stagger: 0.08,
+            ease: 'power2.out',
+            force3D: true,
+            scrollTrigger: {
+              trigger: stage,
+              start: 'top 76%',
+              end: 'top 32%',
+              scrub: true,
+              refreshPriority: 4,
+            },
+          }
+        );
+      }
     }, sectionRef);
 
     return () => ctx.revert();
@@ -114,23 +173,14 @@ export function TestimonialsSection({
       aria-labelledby="testimonials-heading"
       className="relative w-full overflow-x-clip bg-[#F3EDE6]"
     >
-      {/* Full-bleed architectural dome sweeping smoothly from Section 05 Ivory into Section 06 Charcoal */}
-      <ArcDomeCurtain
-        fillColor="#11100E"
-        backdropColor="#F3EDE6"
-        className="-mb-px"
-        refreshPriority={5}
-      />
-
       <div
         ref={stageRef}
-        className="paper-grain-dark relative w-full text-[#F3EDE6] overflow-x-clip"
+        className="paper-grain-dark relative w-full text-[#F3EDE6] overflow-x-clip will-change-[clip-path]"
       >
-        {/* Top-right vermilion scribble clear of header, arrows & logo strip */}
         <VermilionScribble className="hidden sm:block absolute top-14 sm:top-16 right-[16%] w-32 lg:w-40 h-auto pointer-events-none opacity-90 -rotate-6 z-0" />
 
-        <div className="relative z-10 w-full px-5 sm:px-8 lg:px-[2.75%] pt-8 sm:pt-12 lg:pt-14 pb-6">
-          {/* Carousel Arrows top-right */}
+        <div className="relative z-10 w-full px-5 sm:px-8 lg:px-[2.75%] pt-14 sm:pt-18 lg:pt-20 pb-6">
+          {/* Eyebrow + Carousel Arrows */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
               <span
@@ -168,7 +218,7 @@ export function TestimonialsSection({
 
           {/* Main 2-Column Stage */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-end">
-            {/* Left Headline + Laughing Woman Cutout */}
+            {/* Left Headline + Counter-Parallax Portrait Cutout */}
             <div className="lg:col-span-5 relative">
               <h2
                 id="testimonials-heading"
@@ -187,7 +237,7 @@ export function TestimonialsSection({
               </h2>
 
               <p data-s06-intro className="mt-4 text-[14.5px] sm:text-[16px] leading-[1.45] text-[#EAE3DB]/78 max-w-[32ch]">
-                Hear from the brands that trusted Hadicpa Network to bring their ideas to life.
+                Hear from the brands that trusted Hadicpa Network to bring their ideas to life. Click any card to inspect its outcome.
               </p>
 
               <div data-s06-intro>
@@ -204,14 +254,12 @@ export function TestimonialsSection({
               {/* Cutout Portrait over Vermilion Semicircle */}
               <div
                 data-s06-portrait-wrap
-                className="relative mt-6 lg:mt-4 w-[275px] sm:w-[310px] lg:w-[340px] mx-auto lg:ml-auto lg:mr-4 pt-6"
+                className="relative mt-6 lg:mt-4 w-[275px] sm:w-[310px] lg:w-[340px] mx-auto lg:ml-auto lg:mr-4 pt-6 will-change-transform"
               >
-                {/* Vermilion semicircle backdrop */}
                 <div
                   aria-hidden="true"
                   className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[255px] sm:w-[295px] h-[140px] sm:h-[160px] rounded-t-full bg-[#DD5036] z-0"
                 />
-                {/* White doodle burst ticks near sunglasses */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 60 50"
@@ -227,61 +275,76 @@ export function TestimonialsSection({
                   src={s06Woman}
                   alt="Smiling creative client wearing sunglasses and black blazer"
                   referrerPolicy="no-referrer"
+                  decoding="async"
                   className="relative z-10 w-full h-auto block [mask-image:linear-gradient(to_bottom,black_84%,transparent_100%)]"
                   draggable={false}
                 />
               </div>
             </div>
 
-            {/* Right 3 Ivory Textured Testimonial Cards */}
+            {/* Right 3 Ivory Textured Testimonial Cards (Scroll-Fanned + Click-to-Spotlight) */}
             <div className="lg:col-span-7 pb-4 lg:pb-12">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-4 items-stretch">
-                {visibleCards.map((item, idx) => (
-                  <article
-                    key={item.id}
-                    data-s06-card
-                    className={`paper-card-ivory text-[#171717] rounded-md p-5 sm:p-6 shadow-[0_18px_38px_rgba(0,0,0,0.42)] flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1 ${
-                      idx === 0 ? 'lg:-translate-y-3' : idx === 1 ? 'lg:-translate-y-1' : 'lg:translate-y-1'
-                    }`}
-                  >
-                    <div>
-                      <div
-                        aria-hidden="true"
-                        className="font-editorial text-[54px] leading-[0.65] font-extrabold text-[#DD5036] select-none mb-3"
+                {visibleCards.map((item, idx) => {
+                  const isFocused = idx === focusedSlot;
+                  return (
+                    <div key={item.id} data-s06-card className="flex will-change-transform">
+                      <button
+                        type="button"
+                        onClick={() => setFocusedSlot(idx)}
+                        className={`paper-card-ivory relative w-full text-left text-[#171717] rounded-md p-5 sm:p-6 shadow-[0_18px_38px_rgba(0,0,0,0.42)] flex flex-col justify-between transition-[transform,box-shadow] duration-300 hover:-translate-y-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#DD5036] ${
+                          idx === 0 ? 'lg:-translate-y-3' : idx === 1 ? 'lg:-translate-y-1' : 'lg:translate-y-1'
+                        } ${isFocused ? 'ring-2 ring-[#DD5036]' : ''}`}
                       >
-                        &ldquo;
-                      </div>
+                        <div>
+                          <div
+                            aria-hidden="true"
+                            className="font-editorial text-[54px] leading-[0.65] font-extrabold text-[#DD5036] select-none mb-3"
+                          >
+                            &ldquo;
+                          </div>
 
-                      <p className="text-[13.5px] sm:text-[14px] leading-[1.48] text-[#171717]/90 font-medium">
-                        &ldquo;{item.quote}&rdquo;
-                      </p>
-                    </div>
-
-                    <div className="mt-6">
-                      <div className="w-10 h-10 rounded-full bg-[#141414] flex items-center justify-center mb-3">
-                        {renderMonogram(item.monogramType)}
-                      </div>
-
-                      <div className="text-[14.5px] font-bold text-[#141414] leading-tight">
-                        {item.author}
-                      </div>
-                      <div className="text-[12px] text-[#171717]/70 mt-0.5">
-                        {item.role}
-                      </div>
-
-                      <div className="mt-4 pt-3 border-t border-[#171717]/18 flex items-center gap-2">
-                        <div className="flex items-center gap-0.5 text-[#DD5036]" aria-label={`${item.rating} out of 5 stars`}>
-                          {Array.from({ length: 5 }).map((_, starIdx) => (
-                            <Star key={starIdx} className="w-3.5 h-3.5 fill-current stroke-none" />
-                          ))}
+                          <p className="text-[13.5px] sm:text-[14px] leading-[1.48] text-[#171717]/90 font-medium">
+                            &ldquo;{item.quote}&rdquo;
+                          </p>
                         </div>
-                        <span className="text-[12.5px] font-bold text-[#141414] tabular-nums">
-                          {item.rating}
-                        </span>
-                      </div>
+
+                        <div className="mt-6">
+                          <div className="w-10 h-10 rounded-full bg-[#141414] flex items-center justify-center mb-3">
+                            {renderMonogram(item.monogramType)}
+                          </div>
+
+                          <div className="text-[14.5px] font-bold text-[#141414] leading-tight">
+                            {item.author}
+                          </div>
+                          <div className="text-[12px] text-[#171717]/70 mt-0.5">
+                            {item.role}
+                          </div>
+
+                          {/* Verified Impact Tag Highlighted on Focused Card */}
+                          <div
+                            className={`mt-3 text-[11px] font-bold uppercase tracking-[0.06em] transition-colors ${
+                              isFocused ? 'text-[#DD5036]' : 'text-[#171717]/55'
+                            }`}
+                          >
+                            {item.impactTag}
+                          </div>
+
+                          <div className="mt-3 pt-3 border-t border-[#171717]/18 flex items-center gap-2">
+                            <div className="flex items-center gap-0.5 text-[#DD5036]" aria-label={`${item.rating} out of 5 stars`}>
+                              {Array.from({ length: 5 }).map((_, starIdx) => (
+                                <Star key={starIdx} className="w-3.5 h-3.5 fill-current stroke-none" />
+                              ))}
+                            </div>
+                            <span className="text-[12.5px] font-bold text-[#141414] tabular-nums">
+                              {item.rating}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
                     </div>
-                  </article>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 
 interface IntroCurtainProps {
@@ -16,7 +16,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
   const networkRef = useRef<HTMLSpanElement>(null);
   const revealFiredRef = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const curtain = curtainRef.current;
     const lockup = lockupRef.current;
     const dot = dotRef.current;
@@ -25,6 +25,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
+      document.documentElement.classList.remove('intro-pending');
       onRevealStart();
       onComplete();
       return;
@@ -41,11 +42,12 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
 
       gsap.set(dot, {
         x: centerOffsetX,
-        y: -window.innerHeight * 0.46,
+        y: -window.innerHeight * 0.48,
         scale: 0.85,
+        opacity: 1,
         transformOrigin: 'center bottom',
       });
-      gsap.set(letters, { yPercent: 120, rotate: -7 });
+      gsap.set(letters, { yPercent: 120, rotate: -7, opacity: 1 });
       gsap.set(network, { yPercent: 115, opacity: 0 });
 
       const tl = gsap.timeline({
@@ -130,6 +132,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
           () => {
             if (!revealFiredRef.current) {
               revealFiredRef.current = true;
+              document.documentElement.classList.remove('intro-pending');
               onRevealStart();
             }
           },
@@ -169,7 +172,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
                   ref={(el) => {
                     letterRefs.current[idx] = el;
                   }}
-                  className="inline-block will-change-transform"
+                  className="inline-block opacity-0 will-change-transform"
                 >
                   {char}
                 </span>
@@ -180,7 +183,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
           {/* Vermilion Ball / Period */}
           <span
             ref={dotRef}
-            className="inline-block ml-[0.14em] w-[clamp(0.5rem,1.35vw,0.94rem)] aspect-square rounded-full bg-[#DD5036] will-change-transform shrink-0"
+            className="inline-block ml-[0.14em] w-[clamp(0.5rem,1.35vw,0.94rem)] aspect-square rounded-full bg-[#DD5036] opacity-0 will-change-transform shrink-0"
           />
         </div>
 
@@ -188,7 +191,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
         <div className="overflow-hidden mt-1.5 sm:mt-2 pl-[0.12em]">
           <span
             ref={networkRef}
-            className="block text-[clamp(0.76rem,1.9vw,1.28rem)] font-medium tracking-[0.58em] text-[#EAE3DB]/92 uppercase will-change-transform"
+            className="block text-[clamp(0.76rem,1.9vw,1.28rem)] font-medium tracking-[0.58em] text-[#EAE3DB]/92 uppercase opacity-0 will-change-transform"
           >
             NETWORK
           </span>

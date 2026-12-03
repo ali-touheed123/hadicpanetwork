@@ -15,6 +15,19 @@ import s05Work3 from '../assets/extracted/sections/s05-work-3-social.webp';
 import s05Work4 from '../assets/extracted/sections/s05-work-4-digital.webp';
 import s05Work5 from '../assets/extracted/sections/s05-work-5-email.webp';
 
+export const AGENCY_META = {
+  legalName: 'Hadicpa Network LLC',
+  brandName: 'Hadicpa Network',
+  tagline: 'More reach. More leads. More growth.',
+  whatsappDisplay: '+92 326 6610009',
+  whatsappHref:
+    'https://wa.me/923266610009?text=Hi%20Hadicpa%20Network%2C%20I%27d%20like%20to%20discuss%20growing%20my%20business.',
+  workingHours: 'Monday to Friday · 10:00–18:00',
+  replyWindow: 'Reply within 1 working day',
+  regions: 'United States & Gulf Region',
+  copyrightYear: '2026',
+} as const;
+
 export interface CoreServiceCard {
   id: string;
   tag: string;
@@ -25,6 +38,9 @@ export interface CoreServiceCard {
   tiltClass: string;
   hasVermilionPeek?: boolean;
   deliverables: string[];
+  subDisciplines?: string[];
+  platforms?: string[];
+  transparencyNote: string;
   outcomeStat: string;
 }
 
@@ -38,7 +54,15 @@ export const CORE_SERVICES: CoreServiceCard[] = [
     imageAlt: 'Monochrome upward view of modern skyscrapers representing digital visibility',
     tiltClass: '-rotate-[4.2deg]',
     hasVermilionPeek: true,
-    deliverables: ['Search Engine Optimization (SEO)', 'Paid Search & Paid Social', 'Conversion Rate Optimization', 'Full-Funnel Attribution'],
+    subDisciplines: ['Strategy & Audits', 'Technical & Local SEO', 'Google & Meta Paid Ads', 'Landing Page CRO', 'GA4 & Tag Manager'],
+    deliverables: [
+      'Audience, competitor & channel audit with a focused growth roadmap',
+      'Technical, on-page, content & local SEO (built for steady compounding gains)',
+      'Paid Search, YouTube, Meta & LinkedIn campaign setup and optimization',
+      'Conversion-focused landing pages, GA4 & monthly outcome reporting',
+    ],
+    transparencyNote:
+      'Ad spend is paid directly to Google, Meta, LinkedIn, or TikTok—separate from our management fee.',
     outcomeStat: '+148% Qualified Pipeline in 6 Months',
   },
   {
@@ -49,7 +73,15 @@ export const CORE_SERVICES: CoreServiceCard[] = [
     image: s02Email,
     imageAlt: 'Monochrome laptop displaying an email envelope icon',
     tiltClass: '-rotate-[2.4deg]',
-    deliverables: ['Lifecycle Welcome & Nurture Flows', 'Segmented Retention Campaigns', 'A/B Subject & Creative Testing', 'Deliverability & Revenue Tracking'],
+    subDisciplines: ['List & Deliverability Audits', 'Automation Flows', 'Campaign Copy & Design', 'Segmentation'],
+    deliverables: [
+      'Platform, list health, consent record & SPF/DKIM/DMARC review',
+      'Newsletters, announcements, promotions & educational email series',
+      'Welcome, lead nurture, customer onboarding, win-back & cart recovery flows',
+      'Responsive template design, segmentation & click/conversion reporting',
+    ],
+    transparencyNote:
+      'Strictly permission-based subscriber lists with working unsubscribe links—never scraped or bought lists.',
     outcomeStat: '41% Repeat Purchase Attribution',
   },
   {
@@ -60,10 +92,155 @@ export const CORE_SERVICES: CoreServiceCard[] = [
     image: s02Social,
     imageAlt: 'Smartphone showing Instagram, TikTok, LinkedIn, and YouTube icons',
     tiltClass: 'rotate-[0.8deg]',
-    deliverables: ['Short-Form Video & Reels Production', 'Editorial Grid & Brand Voice', 'Community Growth & Creator Seeding', 'Social Demand Analytics'],
+    platforms: ['Instagram', 'Facebook', 'LinkedIn', 'TikTok', 'YouTube'],
+    deliverables: [
+      'Channel strategy, audience positioning, profile setup & brand voice',
+      'Carousels, short-form videos, graphics, stories & editorial calendars',
+      'Scheduled publishing with your approval + comment/DM community replies',
+      'Paid social amplification across Meta, LinkedIn & TikTok with monthly reporting',
+    ],
+    transparencyNote:
+      'Organic content builds demand while optional paid social budgets go directly to the platforms.',
     outcomeStat: '3.8x Organic Reach & Engagement Lift',
   },
 ];
+
+export type CoreChannelName =
+  | 'Digital Marketing'
+  | 'Email Marketing'
+  | 'Social Media Marketing';
+
+export interface WhoWeHelpGroup {
+  number: string;
+  segment: string;
+  shortLabel: string;
+  summary: string;
+  channels: string;
+  leadChannels: CoreChannelName[];
+  focusPoints: string[];
+  usGulfAngle: string;
+}
+
+export const WHO_WE_HELP_GROUPS: WhoWeHelpGroup[] = [
+  {
+    number: '01',
+    segment: 'E-Commerce & Consumer Brands',
+    shortLabel: 'E-Commerce',
+    summary:
+      'Pair short-form social discovery and shopping ads with automated welcome, cart-recovery, and repeat-purchase email journeys.',
+    channels: 'Social Discovery · Paid Media · Lifecycle Email',
+    leadChannels: ['Social Media Marketing', 'Digital Marketing', 'Email Marketing'],
+    focusPoints: [
+      'Short-form reels & UGC creative testing paired with Meta/TikTok acquisition',
+      'Automated welcome, browse/cart abandonment & VIP repeat-buyer email flows',
+      'Product-page CRO & GA4 purchase attribution across every campaign',
+    ],
+    usGulfAngle: 'Time-zone matched drop calendars & peak-window ad pacing across US and Gulf storefronts.',
+  },
+  {
+    number: '02',
+    segment: 'B2B, SaaS & Professional Practices',
+    shortLabel: 'B2B & SaaS',
+    summary:
+      'Capture high-intent search queries, sharpen service landing pages, and nurture prospects cleanly toward booked strategy calls.',
+    channels: 'Search & LinkedIn · Landing Pages · Lead Nurture',
+    leadChannels: ['Digital Marketing', 'Email Marketing'],
+    focusPoints: [
+      'High-intent Google Search & LinkedIn campaigns aimed at qualified decision-makers',
+      'Conversion-focused service landing pages built to turn clicks into booked calls',
+      'Behavior-driven educational email sequences that warm up longer sales cycles',
+    ],
+    usGulfAngle: 'Region-targeted search intent and executive LinkedIn positioning for US & GCC enterprise buyers.',
+  },
+  {
+    number: '03',
+    segment: 'Service & Multi-Location Businesses',
+    shortLabel: 'Service & Local',
+    summary:
+      'Strengthen local search visibility and pair targeted ads with quick WhatsApp, form, and email follow-up that converts enquiries.',
+    channels: 'Local SEO · Paid Search · Enquiry Funnels',
+    leadChannels: ['Digital Marketing', 'Social Media Marketing'],
+    focusPoints: [
+      'Local SEO architecture & geo-fenced paid search per city or service branch',
+      'Fast WhatsApp, form & callback funnels tracked directly to booked appointments',
+      'Consistent local proof on Instagram, Facebook & YouTube to build immediate trust',
+    ],
+    usGulfAngle: 'Multi-city campaign segmentation tailored for high-intent local enquiries across US & Gulf hubs.',
+  },
+  {
+    number: '04',
+    segment: 'Scaling Teams Seeking One Partner',
+    shortLabel: 'Scaling Teams',
+    summary:
+      'Replace three disconnected agencies with one in-house team running Digital, Email, and Social under one plan and one monthly report.',
+    channels: 'Unified Strategy · In-House Execution · Clear KPIs',
+    leadChannels: ['Digital Marketing', 'Email Marketing', 'Social Media Marketing'],
+    focusPoints: [
+      'Single growth roadmap aligning creative, paid media, SEO & lifecycle retention',
+      'Zero agency handoff friction—one dedicated strategist & one weekly rhythm',
+      'Consolidated monthly reporting focused strictly on pipeline & enquiry cost',
+    ],
+    usGulfAngle: 'Dedicated Monday–Friday (10:00–18:00) support with 1-working-day turnarounds across regions.',
+  },
+];
+
+export interface PricingModelItem {
+  id: string;
+  tag: string;
+  title: string;
+  idealFor: string;
+  summary: string;
+  included: string[];
+}
+
+export const PRICING_ENGAGEMENT_MODELS: PricingModelItem[] = [
+  {
+    id: 'retainer',
+    tag: '01 / CONNECTED SYSTEM',
+    title: 'Monthly Growth Retainer',
+    idealFor: 'Businesses uniting Digital, Email & Social under one team',
+    summary:
+      'Custom-scoped monthly collaboration covering strategy, creative execution, campaign management, and outcome-focused monthly reporting.',
+    included: [
+      'Dedicated strategy & in-house execution across chosen channels',
+      'Monthly content/campaign calendar & priority testing roadmap',
+      'Transparent reporting on qualified enquiries, bookings & revenue signals',
+    ],
+  },
+  {
+    id: 'sprint',
+    tag: '02 / FIXED SCOPE',
+    title: 'Audit, Setup & Launch Sprint',
+    idealFor: 'Teams needing rapid infrastructure or conversion fixes',
+    summary:
+      'Defined one-time engagement to audit tracking, build core email automations, refine landing pages, or structure your 90-day growth plan.',
+    included: [
+      'Full GA4, Tag Manager, SEO & funnel friction diagnostic',
+      'Core welcome / lead-nurture email flows & deliverability checks',
+      'Actionable handoff roadmap or seamless transition into retainer',
+    ],
+  },
+  {
+    id: 'paid-media',
+    tag: '03 / PAID ACQUISITION',
+    title: 'Ad Management + Separate Spend',
+    idealFor: 'Brands scaling Google Search, Meta, LinkedIn or TikTok Ads',
+    summary:
+      'Focused campaign setup, audience targeting, ad creative testing, and conversion tracking with zero hidden media markups.',
+    included: [
+      'Ad spend is paid directly by you to the ad platforms',
+      'Clear separation between management fee and platform media budget',
+      'Cost-per-enquiry, conversion quality & landing page alignment',
+    ],
+  },
+];
+
+export const PRICING_SCOPE_FACTORS = [
+  'Whether you activate one core channel or all three connected services',
+  'Monthly content output (reels, graphics, newsletters, automation flows)',
+  'Paid media complexity, active ad platforms & landing page needs',
+  'Target market coverage across the United States and Gulf region',
+] as const;
 
 export interface ProcessStepItem {
   number: string;
@@ -132,24 +309,30 @@ export const PROCESS_STEPS: ProcessStepItem[] = [
 export const CONNECTED_CHANNELS = [
   {
     id: 'digital-marketing',
+    shortLabel: 'Digital',
     title: 'Digital Marketing',
     subtitle: 'Get found. Grow faster.',
+    hubNote: 'Search, Paid Ads & CRO capture active buyer intent.',
     image: s04Digital,
     imageAlt: 'Growth analytics chart on laptop screen',
     iconType: 'chart' as const,
   },
   {
     id: 'email-marketing',
+    shortLabel: 'Email',
     title: 'Email Marketing',
     subtitle: 'Turn leads into loyal customers.',
+    hubNote: 'Lifecycle automation nurtures enquiries into repeat revenue.',
     image: s04Email,
     imageAlt: 'Hand holding smartphone with email envelope',
     iconType: 'mail' as const,
   },
   {
     id: 'social-media',
+    shortLabel: 'Social',
     title: 'Social Media Marketing',
     subtitle: 'Build your brand, reach more people.',
+    hubNote: 'Short-form reach & social proof compound demand daily.',
     image: s04Social,
     imageAlt: 'Hand holding smartphone showing social network apps',
     iconType: 'users' as const,
@@ -159,20 +342,20 @@ export const CONNECTED_CHANNELS = [
 export const ADVANTAGE_PILLARS = [
   {
     id: 'data',
-    title: 'Data-Driven Strategy',
-    subtitle: 'Backed by real insights.',
+    title: 'One Team & One Plan',
+    subtitle: 'Social, email and digital aligned.',
     icon: 'target' as const,
   },
   {
     id: 'creative',
-    title: 'Creative Solutions',
-    subtitle: 'Ideas that convert.',
+    title: 'In-House Creative & CRO',
+    subtitle: 'Ideas built to convert.',
     icon: 'bulb' as const,
   },
   {
     id: 'partner',
-    title: 'Dedicated Partner',
-    subtitle: 'Your growth is our goal.',
+    title: 'Clear Outcome Reporting',
+    subtitle: 'Enquiries & ROI, not vanity metrics.',
     icon: 'handshake' as const,
   },
 ];
@@ -375,56 +558,66 @@ export const TESTIMONIALS: TestimonialItem[] = [
   },
 ];
 
+export type FaqTopic = 'services' | 'pricing' | 'timelines';
+
 export interface FaqItem {
   number: string;
   question: string;
   answer: string;
+  topic: FaqTopic;
   isExtended?: boolean;
 }
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
     number: '01',
+    topic: 'services',
     question: 'What services does Hadicpa Network offer?',
     answer:
-      'We specialize in connected digital growth across Digital Marketing (SEO & paid acquisition), Email Marketing (lifecycle flows & retention campaigns), Social Media Marketing (creative strategy & short-form production), Brand Strategy, and high-converting Web Development.',
+      'Our in-house team delivers three connected services equally: Digital Marketing (strategy, SEO, Google & social ads, landing page CRO, content, and analytics), Email Marketing (newsletters, automated flows, segmentation, and deliverability), and Social Media Marketing (content production, calendars, community replies, and paid social).',
   },
   {
     number: '02',
-    question: 'How do you measure success?',
+    topic: 'pricing',
+    question: 'How does pricing work—do you show fixed packages?',
     answer:
-      'We track revenue-tied metrics rather than vanity numbers: qualified enquiries, customer acquisition cost (CAC), return on ad spend (ROAS), email-attributed revenue, organic search pipeline, and repeat customer retention—shared in transparent monthly reporting.',
+      'Every business has different channel needs, so every project starts with a short discovery call and receives a custom quote based on selected services, creative volume, and campaign scope—with clear inclusions and zero hidden retainers.',
   },
   {
     number: '03',
-    question: 'How long does it take to see results?',
+    topic: 'pricing',
+    question: 'Do I pay for ad spend separately from agency fees?',
     answer:
-      'Paid media and email lifecycle optimizations typically show measurable traction within 2 to 4 weeks. Compounding channels like SEO, organic social authority, and brand positioning build strong momentum over 60 to 90 days.',
+      'Yes. Your advertising budget is paid directly to Google, Meta, LinkedIn, or TikTok from your own ad account, completely separate from our management fee so you keep full ownership and billing transparency.',
   },
   {
     number: '04',
-    question: 'Can you work with small businesses?',
+    topic: 'timelines',
+    question: 'How soon will I see results—and do you guarantee rankings?',
     answer:
-      'Yes. We partner with ambitious small businesses, emerging DTC brands, and scaling B2B teams. Our modular retainers let you start with your highest-leverage channel and expand into a connected multi-channel strategy as you grow.',
+      'Paid ads and email lifecycle automations typically generate measurable traction within 2 to 4 weeks. SEO and organic social authority compound steadily over 3 to 6+ months. No responsible agency guarantees instant #1 rankings or fixed sales, so we focus on clear testing and qualified enquiries.',
   },
   {
     number: '05',
-    question: 'What makes Hadicpa Network different?',
+    topic: 'services',
+    question: 'Do you buy email lists or work with our existing tool?',
     answer:
-      'Instead of siloed freelancers or generic templates, we unite brand storytelling, performance media, and lifecycle retention under one cohesive strategy—ensuring every touchpoint reinforces the next.',
+      'We never buy or scrape email lists. We build strictly permission-based subscriber lists with proper authentication (SPF, DKIM, DMARC) and clear unsubscribes, and we can work inside Mailchimp, Klaviyo, Brevo, HubSpot, or ActiveCampaign.',
   },
   {
     number: '06',
-    question: 'Do you handle creative production and copywriting?',
+    topic: 'timelines',
+    question: 'Which platforms and regions do you support?',
     answer:
-      'Completely. From editorial visual direction, ad creative testing, and email design to landing page copywriting, our in-house team handles strategy and execution end to end.',
+      'We manage campaigns across Instagram, Facebook, LinkedIn, TikTok, YouTube, and Google Search, serving clients across the United States and the Gulf region with replies within one working day (Monday to Friday, 10:00–18:00).',
     isExtended: true,
   },
   {
     number: '07',
-    question: 'What does onboarding look like after our first call?',
+    topic: 'services',
+    question: 'What makes Hadicpa Network different from separate freelancers?',
     answer:
-      'Within the first 10 days we audit your current channels, analytics, and customer journey, present a clear 90-day roadmap in our Strategize session, and begin campaign production immediately upon sign-off.',
+      'Instead of hiring three disconnected vendors, our in-house team runs social reach, email nurture, and digital conversion together under one unified plan and one monthly report built around qualified enquiries.',
     isExtended: true,
   },
 ];

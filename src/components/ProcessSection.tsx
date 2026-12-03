@@ -14,21 +14,17 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface ProcessSectionProps {
   onOpenQuote: (context?: string) => void;
+  onBookCall: (context?: string) => void;
   onStepSelect: (step: ProcessStepItem) => void;
   onScrollNext: () => void;
 }
 
 // 1440 x 1460 full-bleed SVG coordinate space (starts at left wall, exits at right wall)
 const SEGMENTS = [
-  // Left wall (-30, 210) -> Node 01 (565, 165)
   'M -30 210 C 160 25, 435 45, 565 165',
-  // Node 01 (565, 165) -> Node 02 (675, 495) with generous vertical breathing room
   'C 640 234, 675 395, 675 495',
-  // Node 02 (675, 495) -> Loop-de-loop -> Node 03 (835, 845)
   'C 675 615, 610 735, 515 735 C 425 735, 420 570, 525 570 C 635 570, 765 695, 835 845',
-  // Node 03 (835, 845) -> Node 04 (715, 1150)
   'C 877 935, 815 1030, 715 1150',
-  // Node 04 (715, 1150) -> Graceful U-sweep exiting flush into right wall (1470, 1165)
   'C 663 1230, 710 1390, 965 1390 C 1175 1390, 1340 1285, 1470 1165',
 ] as const;
 
@@ -51,7 +47,6 @@ interface DesktopStepLayout {
 
 const DESKTOP_LAYOUT: DesktopStepLayout[] = [
   {
-    // 01 (565, 165) on 1440x1460 -> 39.24%, 11.30%
     nodeLeft: '39.24%',
     nodeTop: '11.30%',
     copyStyle: { left: '48.5%', top: '5.5%' },
@@ -59,7 +54,6 @@ const DESKTOP_LAYOUT: DesktopStepLayout[] = [
     photoStyle: { left: '6.5%', top: '16.5%' },
   },
   {
-    // 02 (675, 495) on 1440x1460 -> 46.88%, 33.90%
     nodeLeft: '46.88%',
     nodeTop: '33.90%',
     copyStyle: { left: '53.2%', top: '29.8%' },
@@ -67,7 +61,6 @@ const DESKTOP_LAYOUT: DesktopStepLayout[] = [
     photoStyle: { right: '3%', top: '37.5%' },
   },
   {
-    // 03 (835, 845) on 1440x1460 -> 57.99%, 57.88%
     nodeLeft: '57.99%',
     nodeTop: '57.88%',
     copyStyle: { left: '31.5%', top: '54.2%' },
@@ -75,7 +68,6 @@ const DESKTOP_LAYOUT: DesktopStepLayout[] = [
     photoStyle: { left: '5.5%', top: '53.0%' },
   },
   {
-    // 04 (715, 1150) on 1440x1460 -> 49.65%, 78.77%
     nodeLeft: '49.65%',
     nodeTop: '78.77%',
     copyStyle: { left: '22.5%', top: '75.2%' },
@@ -84,28 +76,9 @@ const DESKTOP_LAYOUT: DesktopStepLayout[] = [
   },
 ];
 
-function measurePathFractions(): [number, number, number, number] {
-  if (typeof document === 'undefined') return [0.16, 0.27, 0.62, 0.75];
-  const svgNs = 'http://www.w3.org/2000/svg';
-  const probe = document.createElementNS(svgNs, 'path');
-
-  probe.setAttribute('d', FULL_PROCESS_PATH);
-  const total = probe.getTotalLength();
-  if (!total) return [0.16, 0.27, 0.62, 0.75];
-
-  const fractions: number[] = [];
-  let cumulative = '';
-  for (let i = 0; i < 4; i += 1) {
-    cumulative = i === 0 ? SEGMENTS[0] : `${cumulative} ${SEGMENTS[i]}`;
-    probe.setAttribute('d', cumulative);
-    fractions.push(probe.getTotalLength() / total);
-  }
-
-  return [fractions[0], fractions[1], fractions[2], fractions[3]];
-}
-
 export function ProcessSection({
   onOpenQuote,
+  onBookCall,
   onStepSelect,
   onScrollNext,
 }: ProcessSectionProps) {
@@ -132,7 +105,7 @@ export function ProcessSection({
           trigger: section,
           start: 'top 74%',
           once: true,
-          refreshPriority: 8,
+          refreshPriority: 7,
         },
       });
 
@@ -153,151 +126,101 @@ export function ProcessSection({
           },
           '-=0.28'
         )
-        .from(
-          '[data-s03-copy]',
-          { y: 16, opacity: 0, duration: 0.5 },
-          '-=0.34'
-        )
-        .from(
-          '[data-s03-collage]',
-          { y: 28, opacity: 0, duration: 0.68 },
-          '-=0.34'
-        );
+        .from('[data-s03-copy]', { y: 16, opacity: 0, duration: 0.5 }, '-=0.34')
+        .from('[data-s03-collage]', { y: 28, opacity: 0, duration: 0.68 }, '-=0.34');
 
-      // Desktop scroll-drawn SVG curve + sequential node activation + clipped step reveals
+      // Desktop: lightly smoothed SVG ribbon draw + independent 60fps GPU step entrances
       mm.add('(min-width: 1024px)', () => {
         const stage = desktopStageRef.current;
         const activePath = activePathRef.current;
         if (!stage || !activePath) return;
 
         const totalLength = activePath.getTotalLength();
-        const nodeFractions = measurePathFractions();
 
-        gsap.set(activePath, {
-          strokeDasharray: totalLength,
-          strokeDashoffset: totalLength,
-        });
-
-        // Set initial inactive state for nodes, clipped text, and polaroid cards
-        PROCESS_STEPS.forEach((_, idx) => {
-          const nodeEl = stage.querySelector(`[data-desktop-node="${idx}"]`);
-          const numEl = stage.querySelector(`[data-desktop-node-num="${idx}"]`);
-          const wipes = stage.querySelectorAll(`[data-desktop-wipe="${idx}"]`);
-          const photoEl = stage.querySelector(`[data-desktop-photo="${idx}"]`);
-
-          if (nodeEl) {
-            gsap.set(nodeEl, {
-              backgroundColor: '#8B857C',
-              scale: 0.9,
-              boxShadow: '0 4px 12px rgba(23,23,23,0.1)',
-            });
-          }
-          if (numEl) {
-            gsap.set(numEl, { color: '#F3EDE6' });
-          }
-          if (wipes.length) {
-            gsap.set(wipes, { yPercent: 108, opacity: 0 });
-          }
-          if (photoEl) {
-            gsap.set(photoEl, { y: 30, opacity: 0, scale: 0.94 });
-          }
-        });
-
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: stage,
-            start: 'top 66%',
-            end: 'bottom 76%',
-            scrub: 0.45,
-            refreshPriority: 8,
-            invalidateOnRefresh: true,
-          },
-        });
-
-        // Continuous linear path draw across [0 -> 1] timeline duration
-        tl.to(
+        gsap.fromTo(
           activePath,
+          { strokeDasharray: totalLength, strokeDashoffset: totalLength },
           {
             strokeDashoffset: 0,
-            duration: 1,
             ease: 'none',
-          },
-          0
+            scrollTrigger: {
+              trigger: stage,
+              start: 'top 68%',
+              end: 'bottom 76%',
+              scrub: 0.25,
+              refreshPriority: 7,
+            },
+          }
         );
 
-        // Trigger each node + clipped copy + Polaroid right as the stroke arrives
-        nodeFractions.forEach((fraction, idx) => {
-          const triggerAt = Math.max(0.01, fraction - 0.018);
-          const nodeEl = stage.querySelector(`[data-desktop-node="${idx}"]`);
-          const numEl = stage.querySelector(`[data-desktop-node-num="${idx}"]`);
+        // Decoupled per-step 60fps GPU entrances (never freeze half-clipped on slow wheel ticks)
+        PROCESS_STEPS.forEach((_, idx) => {
+          const nodeEl = stage.querySelector<HTMLElement>(`[data-desktop-node="${idx}"]`);
+          const numEl = stage.querySelector<HTMLElement>(`[data-desktop-node-num="${idx}"]`);
           const wipes = stage.querySelectorAll(`[data-desktop-wipe="${idx}"]`);
           const photoEl = stage.querySelector(`[data-desktop-photo="${idx}"]`);
+          if (!nodeEl) return;
 
-          if (nodeEl) {
-            tl.to(
-              nodeEl,
-              {
-                backgroundColor: '#141414',
-                scale: 1.08,
-                boxShadow: '0 10px 24px rgba(20, 20, 20, 0.24)',
-                duration: 0.045,
-                ease: 'back.out(2.2)',
-              },
-              triggerAt
-            ).to(
-              nodeEl,
-              {
-                scale: 1,
-                duration: 0.035,
-                ease: 'power2.out',
-              },
-              triggerAt + 0.045
-            );
-          }
+          const setNodeActive = (active: boolean) => {
+            nodeEl.style.backgroundColor = active ? '#141414' : '#8B857C';
+            if (numEl) numEl.style.color = active ? '#DD5036' : '#F3EDE6';
+          };
 
-          if (numEl) {
-            tl.to(
-              numEl,
-              {
-                color: '#DD5036',
-                duration: 0.04,
-                ease: 'power2.out',
-              },
-              triggerAt
-            );
-          }
+          setNodeActive(false);
+
+          const stepTl = gsap.timeline({
+            scrollTrigger: {
+              trigger: nodeEl,
+              start: 'top 76%',
+              toggleActions: 'play none none reverse',
+              refreshPriority: 7,
+              onEnter: () => setNodeActive(true),
+              onLeaveBack: () => setNodeActive(false),
+            },
+          });
+
+          stepTl.fromTo(
+            nodeEl,
+            { scale: 0.88 },
+            { scale: 1, duration: 0.36, ease: 'back.out(1.7)', force3D: true },
+            0
+          );
 
           if (wipes.length) {
-            tl.to(
+            stepTl.fromTo(
               wipes,
+              { yPercent: 104, opacity: 0 },
               {
                 yPercent: 0,
                 opacity: 1,
-                duration: 0.08,
-                stagger: 0.014,
+                duration: 0.52,
+                stagger: 0.06,
                 ease: 'power3.out',
+                force3D: true,
               },
-              triggerAt + 0.006
+              0.04
             );
           }
 
           if (photoEl) {
-            tl.to(
+            stepTl.fromTo(
               photoEl,
+              { y: 24, opacity: 0, scale: 0.96 },
               {
                 y: 0,
                 opacity: 1,
                 scale: 1,
-                duration: 0.095,
-                ease: 'power2.out',
+                duration: 0.58,
+                ease: 'power3.out',
+                force3D: true,
               },
-              triggerAt + 0.01
+              0.08
             );
           }
         });
       });
 
-      // Mobile & tablet vertical scroll-drawn spine + sequential step reveal
+      // Mobile & tablet vertical scroll-drawn spine + crisp GPU step reveals
       mm.add('(max-width: 1023px)', () => {
         const mobileStage = mobileStageRef.current;
         const mobileLine = mobileLineRef.current;
@@ -311,11 +234,13 @@ export function ProcessSection({
               scaleY: 1,
               ease: 'none',
               transformOrigin: 'top center',
+              force3D: true,
               scrollTrigger: {
                 trigger: mobileStage,
                 start: 'top 72%',
                 end: 'bottom 78%',
-                scrub: 0.4,
+                scrub: 0.25,
+                refreshPriority: 7,
               },
             }
           );
@@ -323,66 +248,58 @@ export function ProcessSection({
 
         const stepCards = mobileStage.querySelectorAll('[data-mobile-step]');
         stepCards.forEach((card) => {
-          const badge = card.querySelector('[data-mobile-badge]');
+          const badge = card.querySelector<HTMLElement>('[data-mobile-badge]');
           const wipes = card.querySelectorAll('[data-mobile-wipe]');
           const photo = card.querySelector('[data-mobile-photo]');
 
-          if (badge) {
-            gsap.set(badge, { backgroundColor: '#8B857C', color: '#F3EDE6', scale: 0.92 });
-          }
-          if (wipes.length) {
-            gsap.set(wipes, { yPercent: 105, opacity: 0 });
-          }
-          if (photo) {
-            gsap.set(photo, { y: 24, opacity: 0, scale: 0.96 });
-          }
+          const setBadgeActive = (active: boolean) => {
+            if (!badge) return;
+            badge.style.backgroundColor = active ? '#141414' : '#8B857C';
+            badge.style.color = active ? '#DD5036' : '#F3EDE6';
+          };
+
+          setBadgeActive(false);
 
           const stepTl = gsap.timeline({
             scrollTrigger: {
               trigger: card,
-              start: 'top 76%',
-              end: 'top 42%',
-              scrub: 0.35,
+              start: 'top 80%',
+              toggleActions: 'play none none reverse',
+              refreshPriority: 7,
+              onEnter: () => setBadgeActive(true),
+              onLeaveBack: () => setBadgeActive(false),
             },
           });
 
           if (badge) {
-            stepTl.to(
+            stepTl.fromTo(
               badge,
-              {
-                backgroundColor: '#141414',
-                color: '#DD5036',
-                scale: 1,
-                duration: 0.3,
-                ease: 'back.out(1.8)',
-              },
+              { scale: 0.9 },
+              { scale: 1, duration: 0.35, ease: 'back.out(1.6)', force3D: true },
               0
             );
           }
           if (wipes.length) {
-            stepTl.to(
+            stepTl.fromTo(
               wipes,
+              { yPercent: 104, opacity: 0 },
               {
                 yPercent: 0,
                 opacity: 1,
                 duration: 0.5,
-                stagger: 0.08,
+                stagger: 0.06,
                 ease: 'power3.out',
+                force3D: true,
               },
-              0.08
+              0.05
             );
           }
           if (photo) {
-            stepTl.to(
+            stepTl.fromTo(
               photo,
-              {
-                y: 0,
-                opacity: 1,
-                scale: 1,
-                duration: 0.55,
-                ease: 'power2.out',
-              },
-              0.12
+              { y: 20, opacity: 0, scale: 0.96 },
+              { y: 0, opacity: 1, scale: 1, duration: 0.52, ease: 'power3.out', force3D: true },
+              0.1
             );
           }
         });
@@ -465,6 +382,7 @@ export function ProcessSection({
                   src={PROCESS_HEADER_IMAGE}
                   alt="Laptop screen displaying ascending marketing performance chart"
                   referrerPolicy="no-referrer"
+                  decoding="async"
                   className="w-full h-auto block"
                   draggable={false}
                 />
@@ -476,6 +394,7 @@ export function ProcessSection({
                 src={s03PlanExecuteGrow}
                 alt="Handwritten note: Plan. Execute. Grow."
                 referrerPolicy="no-referrer"
+                decoding="async"
                 className="w-full h-auto block mix-blend-multiply"
                 draggable={false}
               />
@@ -489,25 +408,23 @@ export function ProcessSection({
         ref={desktopStageRef}
         className="hidden lg:block relative w-full mt-12 h-[1460px]"
       >
-        {/* Dual-Layer Progressive SVG Path with Loop-de-Loop (bleeds to viewport walls) */}
+        {/* Dual-Layer Progressive SVG Path with Loop-de-Loop (bounded paint & zero filter lag) */}
         <svg
           aria-hidden="true"
           viewBox="0 0 1440 1460"
           preserveAspectRatio="none"
           fill="none"
-          className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible"
+          className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
         >
-          <defs>
-            <filter id="processRibbonShadow" x="-15%" y="-10%" width="130%" height="125%">
-              <feDropShadow
-                dx="0"
-                dy="7"
-                stdDeviation="5"
-                floodColor="#141414"
-                floodOpacity="0.16"
-              />
-            </filter>
-          </defs>
+          {/* Subtle static ground shadow under the track */}
+          <path
+            d={FULL_PROCESS_PATH}
+            transform="translate(0 6)"
+            stroke="rgba(20, 20, 20, 0.07)"
+            strokeWidth={32}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
 
           {/* Muted static base ribbon */}
           <path
@@ -526,7 +443,6 @@ export function ProcessSection({
             strokeWidth={32}
             strokeLinecap="round"
             strokeLinejoin="round"
-            filter="url(#processRibbonShadow)"
           />
         </svg>
 
@@ -559,11 +475,11 @@ export function ProcessSection({
                 onClick={() => onStepSelect(step)}
                 aria-label={`Step ${step.number}: ${step.title} — get details`}
                 style={{ left: layout.nodeLeft, top: layout.nodeTop }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 w-[52px] h-[52px] rounded-full bg-[#141414] ring-[3px] ring-[#F3EDE6]/85 flex items-center justify-center z-20 cursor-pointer shadow-[0_8px_20px_rgba(20,20,20,0.2)] hover:ring-[#DD5036] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] transition-shadow"
+                className="absolute -translate-x-1/2 -translate-y-1/2 w-[52px] h-[52px] rounded-full bg-[#8B857C] ring-[3px] ring-[#F3EDE6]/85 flex items-center justify-center z-20 cursor-pointer shadow-[0_8px_18px_rgba(20,20,20,0.18)] hover:ring-[#DD5036] transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] will-change-transform"
               >
                 <span
                   data-desktop-node-num={idx}
-                  className="text-[14px] font-extrabold tabular-nums text-[#DD5036]"
+                  className="text-[14px] font-extrabold tabular-nums text-[#F3EDE6] transition-colors duration-300"
                 >
                   {step.number}
                 </span>
@@ -579,7 +495,7 @@ export function ProcessSection({
                 <div className="overflow-hidden mb-1">
                   <span
                     data-desktop-wipe={idx}
-                    className="inline-block text-[11px] font-bold tracking-[0.14em] uppercase text-[#DD5036] tabular-nums"
+                    className="inline-block text-[11px] font-bold tracking-[0.14em] uppercase text-[#DD5036] tabular-nums will-change-transform"
                   >
                     {step.tag}
                   </span>
@@ -588,7 +504,7 @@ export function ProcessSection({
                 <div className="overflow-hidden pb-1.5 -mb-1.5">
                   <h3
                     data-desktop-wipe={idx}
-                    className="text-[24px] xl:text-[28px] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#141414]"
+                    className="text-[24px] xl:text-[28px] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#141414] will-change-transform"
                   >
                     {step.title}
                   </h3>
@@ -597,7 +513,7 @@ export function ProcessSection({
                 <div className="overflow-hidden mt-2">
                   <p
                     data-desktop-wipe={idx}
-                    className="text-[14px] xl:text-[15px] leading-[1.45] text-[#171717]/82"
+                    className="text-[14px] xl:text-[15px] leading-[1.45] text-[#171717]/82 will-change-transform"
                   >
                     {step.description}
                   </p>
@@ -609,7 +525,7 @@ export function ProcessSection({
                     data-desktop-wipe={idx}
                     onClick={() => onStepSelect(step)}
                     aria-label={`Discuss step ${step.number}: ${step.title}`}
-                    className={`inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#DD5036] hover:text-[#141414] transition-colors cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] ${
+                    className={`inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#DD5036] hover:text-[#141414] transition-colors cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] will-change-transform ${
                       isRightAlignedCopy ? 'flex-row-reverse' : ''
                     }`}
                   >
@@ -623,7 +539,7 @@ export function ProcessSection({
               <div
                 data-desktop-photo={idx}
                 style={layout.photoStyle}
-                className="absolute z-10"
+                className="absolute z-10 will-change-transform"
               >
                 <ProcessPhotoFrame step={step} compactDesktop />
               </div>
@@ -637,7 +553,6 @@ export function ProcessSection({
         ref={mobileStageRef}
         className="lg:hidden relative max-w-[640px] mx-auto px-5 sm:px-8 pt-12 pb-16"
       >
-        {/* Vertical Spine Base + Scroll-Drawn Overlay */}
         <div
           aria-hidden="true"
           className="absolute left-9 sm:left-12 top-16 bottom-20 w-[6px] rounded-full bg-[#E3DBD0]"
@@ -645,7 +560,7 @@ export function ProcessSection({
         <div
           ref={mobileLineRef}
           aria-hidden="true"
-          className="absolute left-9 sm:left-12 top-16 bottom-20 w-[6px] rounded-full bg-[#DD5036] shadow-[0_0_12px_rgba(221,80,54,0.28)]"
+          className="absolute left-9 sm:left-12 top-16 bottom-20 w-[6px] rounded-full bg-[#DD5036]"
         />
 
         <div className="relative z-10 flex flex-col gap-12 sm:gap-14">
@@ -655,20 +570,18 @@ export function ProcessSection({
               data-mobile-step
               className="grid grid-cols-[44px_1fr] gap-4 sm:gap-6 items-start"
             >
-              {/* Node Badge */}
               <div className="flex justify-center pt-1">
                 <button
                   type="button"
                   data-mobile-badge
                   onClick={() => onStepSelect(step)}
                   aria-label={`Step ${step.number}: ${step.title}`}
-                  className="w-10 h-10 rounded-full bg-[#141414] text-[#DD5036] ring-[3px] ring-[#F3EDE6] flex items-center justify-center text-[12px] font-extrabold tabular-nums shadow-md cursor-pointer"
+                  className="w-10 h-10 rounded-full bg-[#8B857C] text-[#F3EDE6] ring-[3px] ring-[#F3EDE6] flex items-center justify-center text-[12px] font-extrabold tabular-nums shadow-md cursor-pointer transition-colors duration-300"
                 >
                   {step.number}
                 </button>
               </div>
 
-              {/* Copy + Polaroid */}
               <div className="flex flex-col gap-5">
                 <div className="text-left">
                   <div className="overflow-hidden mb-1">
@@ -719,7 +632,6 @@ export function ProcessSection({
 
       {/* Bottom Angled Dark Transition Banner ("Ready to grow? Let's talk.") */}
       <div className="relative w-full mt-6 -mb-px">
-        {/* Vermilion edge scribble straddling the left diagonal seam */}
         <VermilionScribble className="absolute -left-3 top-7 sm:top-8 w-24 sm:w-32 lg:w-36 h-auto pointer-events-none z-20 -rotate-[3deg]" />
 
         <div
@@ -734,14 +646,25 @@ export function ProcessSection({
               <em className="italic text-[#DD5036]">Let&apos;s talk.</em>
             </h3>
 
-            <button
-              type="button"
-              onClick={() => onOpenQuote('Free Growth Consultation')}
-              className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full border border-[#EAE3DB]/45 text-[#F3EDE6] text-[13px] sm:text-[14px] font-medium hover:bg-[#DD5036] hover:border-[#DD5036] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#DD5036]"
-            >
-              <span>Get a Free Quote</span>
-              <ArrowUpRight className="w-4 h-4 stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </button>
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-5">
+              <button
+                type="button"
+                onClick={() => onBookCall('Discovery Call')}
+                className="inline-flex items-center gap-1.5 pb-1 border-b border-[#EAE3DB]/60 text-[#F3EDE6] text-[13px] sm:text-[14px] font-medium hover:text-[#DD5036] hover:border-[#DD5036] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Book a Call</span>
+                <ArrowUpRight className="w-3.5 h-3.5 stroke-[2]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onOpenQuote('Free Growth Consultation')}
+                className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-full border border-[#EAE3DB]/45 text-[#F3EDE6] text-[13px] sm:text-[14px] font-medium hover:bg-[#DD5036] hover:border-[#DD5036] hover:text-[#141414] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#DD5036]"
+              >
+                <span>Get a Free Quote</span>
+                <ArrowUpRight className="w-4 h-4 stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -788,6 +711,7 @@ function ProcessPhotoFrame({
           src={step.image}
           alt={step.imageAlt}
           referrerPolicy="no-referrer"
+          decoding="async"
           className="w-full h-auto block"
           draggable={false}
         />
