@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
-import s03PlanExecuteGrow from '../assets/extracted/sections/s03-plan-execute-grow.webp';
+const s03PlanExecuteGrow = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s03-plan-execute-grow.webp';
 import {
   PROCESS_HEADER_IMAGE,
   PROCESS_STEPS,

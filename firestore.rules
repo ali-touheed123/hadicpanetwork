@@ -1,0 +1,253 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedOwner() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'alitouheed.2005@gmail.com' ||
+        request.auth.token.email == 'haiderhai@hadicpanetwork.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedOwner() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStringLen(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isBoundedStringArray(arr, maxItems, maxItemLen) {
+      return arr is list && arr.size() <= maxItems
+        && (arr.size() < 1 || (arr[0] is string && arr[0].size() <= maxItemLen))
+        && (arr.size() < 2 || (arr[1] is string && arr[1].size() <= maxItemLen))
+        && (arr.size() < 3 || (arr[2] is string && arr[2].size() <= maxItemLen))
+        && (arr.size() < 4 || (arr[3] is string && arr[3].size() <= maxItemLen))
+        && (arr.size() < 5 || (arr[4] is string && arr[4].size() <= maxItemLen));
+    }
+
+    function isValidRegion(region) {
+      return region in ['North America', 'Latin America', 'UK & Europe', 'Gulf & MENA', 'Asia-Pacific', 'Africa', 'Global'];
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidLead(data) {
+      return data.keys().hasAll(['type', 'email', 'status', 'sourcePage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'type', 'name', 'email', 'phone', 'company', 'website', 'services',
+          'preferredDay', 'preferredSlot', 'timezone', 'budget', 'region',
+          'country', 'countryCode', 'lat', 'lng',
+          'notes', 'internalNotes', 'sourcePage', 'context', 'status',
+          'estimatedValue', 'createdAt', 'updatedAt'
+        ])
+        && data.type in ['quote', 'call', 'newsletter']
+        && isValidStringLen(data.email, 5, 160)
+        && data.status in ['new', 'qualified', 'proposal_sent', 'booked', 'won', 'archived']
+        && isValidStringLen(data.sourcePage, 1, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('name' in data) || isValidStringLen(data.name, 0, 120))
+        && (!('phone' in data) || isValidStringLen(data.phone, 0, 40))
+        && (!('company' in data) || isValidStringLen(data.company, 0, 140))
+        && (!('website' in data) || isValidStringLen(data.website, 0, 200))
+        && (!('services' in data) || isBoundedStringArray(data.services, 10, 80))
+        && (!('preferredDay' in data) || isValidStringLen(data.preferredDay, 0, 60))
+        && (!('preferredSlot' in data) || isValidStringLen(data.preferredSlot, 0, 60))
+        && (!('timezone' in data) || isValidStringLen(data.timezone, 0, 60))
+        && (!('budget' in data) || isValidStringLen(data.budget, 0, 80))
+        && (!('region' in data) || isValidRegion(data.region))
+        && (!('country' in data) || isValidStringLen(data.country, 0, 100))
+        && (!('countryCode' in data) || isValidStringLen(data.countryCode, 0, 8))
+        && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+        && (!('notes' in data) || isValidStringLen(data.notes, 0, 2000))
+        && (!('internalNotes' in data) || isValidStringLen(data.internalNotes, 0, 3000))
+        && (!('context' in data) || isValidStringLen(data.context, 0, 140))
+        && (!('estimatedValue' in data) || (data.estimatedValue is number && data.estimatedValue >= 0 && data.estimatedValue <= 10000000));
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+          'clientName', 'contactEmail', 'channel', 'region', 'progress',
+          'deliverablesCompleted', 'deliverablesTotal', 'adSpendBilling',
+          'monthlyRetainer', 'ownerName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'clientName', 'contactEmail', 'channel', 'region', 'country',
+          'countryCode', 'lat', 'lng', 'progress', 'deliverablesCompleted',
+          'deliverablesTotal', 'adSpendBilling', 'monthlyRetainer', 'ownerName',
+          'status', 'nextMilestone', 'dueDate', 'leadId', 'createdAt', 'updatedAt'
+        ])
+        && isValidStringLen(data.clientName, 1, 140)
+        && isValidStringLen(data.contactEmail, 5, 160)
+        && data.channel in ['Paid Media', 'Email Retention', 'Social Creative', 'Full-Funnel Digital']
+        && isValidRegion(data.region)
+        && (!('country' in data) || isValidStringLen(data.country, 0, 100))
+        && (!('countryCode' in data) || isValidStringLen(data.countryCode, 0, 8))
+        && (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180))
+        && data.progress is number && data.progress >= 0 && data.progress <= 100
+        && data.deliverablesCompleted is number && data.deliverablesCompleted >= 0 && data.deliverablesCompleted <= 500
+        && data.deliverablesTotal is number && data.deliverablesTotal >= 1 && data.deliverablesTotal <= 500
+        && isValidStringLen(data.adSpendBilling, 1, 100)
+        && data.monthlyRetainer is number && data.monthlyRetainer >= 0 && data.monthlyRetainer <= 10000000
+        && isValidStringLen(data.ownerName, 1, 100)
+        && data.status in ['onboarding', 'active', 'paused', 'completed']
+        && (!('nextMilestone' in data) || isValidStringLen(data.nextMilestone, 0, 180))
+        && (!('dueDate' in data) || isValidStringLen(data.dueDate, 0, 40))
+        && (!('leadId' in data) || (data.leadId is string && data.leadId.size() <= 128 && data.leadId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidStringLen(data.email, 5, 160)
+        && isValidStringLen(data.displayName, 1, 120)
+        && data.role in ['owner', 'manager']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminSettings(data) {
+      return data.keys().hasAll(['teamsInviteUrl', 'defaultTimezone', 'blockedSlots', 'updatedAt'])
+        && data.keys().hasOnly(['teamsInviteUrl', 'defaultTimezone', 'blockedSlots', 'updatedAt'])
+        && isValidStringLen(data.teamsInviteUrl, 1, 300)
+        && isValidStringLen(data.defaultTimezone, 1, 60)
+        && isBoundedStringArray(data.blockedSlots, 30, 80)
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().status == 'new' &&
+            (!('internalNotes' in incoming()) || incoming().internalNotes == '') &&
+            (!('estimatedValue' in incoming()) || incoming().estimatedValue == 0)
+          )
+        );
+
+      allow update: if isValidId(leadId)
+        && isAdmin()
+        && isValidLead(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().type == existing().type
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'phone', 'company', 'website', 'services', 'preferredDay',
+          'preferredSlot', 'timezone', 'budget', 'region', 'country',
+          'countryCode', 'lat', 'lng', 'notes', 'internalNotes', 'status',
+          'estimatedValue', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(leadId) && isAdmin();
+    }
+
+    match /campaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(campaignId)
+        && isAdmin()
+        && isValidCampaign(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(campaignId)
+        && isAdmin()
+        && isValidCampaign(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'clientName', 'contactEmail', 'channel', 'region', 'country',
+          'countryCode', 'lat', 'lng', 'progress', 'deliverablesCompleted',
+          'deliverablesTotal', 'adSpendBilling', 'monthlyRetainer', 'ownerName',
+          'status', 'nextMilestone', 'dueDate', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(campaignId) && isAdmin();
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(adminUid)
+        && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(adminUid)
+        && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']);
+
+      allow delete: if isValidId(adminUid) && isAdmin() && adminUid != request.auth.uid;
+    }
+
+    match /adminSettings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidAdminSettings(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && isValidAdminSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'teamsInviteUrl', 'defaultTimezone', 'blockedSlots', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

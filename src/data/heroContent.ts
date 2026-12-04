@@ -12,6 +12,7 @@ export interface NavLinkItem {
 }
 
 export const NAV_LINKS: NavLinkItem[] = [
+  { id: 'home', label: 'Home' },
   { id: 'services', label: 'Services', hasDropdown: true },
   { id: 'pricing', label: 'Pricing' },
   { id: 'work', label: 'Our Work' },

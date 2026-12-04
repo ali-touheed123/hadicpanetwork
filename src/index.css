@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -76,8 +77,36 @@
   font-family: var(--font-handwriting);
 }
 
+@keyframes tools-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.tools-marquee-track {
+  animation: tools-marquee-scroll 34s linear infinite;
+}
+
+.tools-marquee-wrap:hover .tools-marquee-track,
+.tools-marquee-wrap:focus-within .tools-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .tools-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .tools-marquee-clone {
+    display: none;
   }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { MARKETING_TOOLS, type MarketingToolItem } from '../data/landingData';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -159,55 +160,94 @@ export function DarkBurstTicks({ className = '' }: { className?: string }) {
   );
 }
 
-export function ClientLogoStrip() {
+function ToolGlyph({ name }: { name: string }) {
+  if (name.includes('Google') || name === 'Search Console' || name === 'Tag Manager') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="w-4 h-4 shrink-0 text-[#DD5036]" fill="none">
+        <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.9" />
+        <path d="M10 10h6.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (name === 'SEMrush') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="w-4 h-4 shrink-0 text-[#DD5036]" fill="none">
+        <path d="M3 14.5L7.5 10l3.2 2.6L16.5 6" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (name === 'Klaviyo' || name === 'Mailchimp' || name === 'HubSpot' || name === 'Brevo' || name === 'ActiveCampaign') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 20 20" className="w-4 h-4 shrink-0 text-[#DD5036]" fill="none">
+        <rect x="2.5" y="4.5" width="15" height="11" rx="1.6" stroke="currentColor" strokeWidth="1.7" />
+        <path d="M3.5 5.5L10 11l6.5-5.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (name === 'Meta Business Suite') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 16" className="w-4.5 h-3.5 shrink-0 text-[#DD5036]" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M5.5 12.5c-2.2 0-3.5-1.9-3.5-4.3 0-2.8 1.6-5.2 3.9-5.2 2 0 3.7 1.8 6.1 5.3 2.5-3.5 4.2-5.3 6.1-5.3 2.3 0 3.9 2.4 3.9 5.2 0 2.4-1.3 4.3-3.5 4.3-1.9 0-3.4-1.5-5.3-4.2L12 6.5l-1.2 1.8c-1.9 2.7-3.4 4.2-5.3 4.2Z" />
+      </svg>
+    );
+  }
   return (
-    <div className="flex flex-wrap items-center justify-center lg:justify-between gap-x-6 gap-y-4 w-full text-[#EAE3DB]/90">
-      {/* Nike */}
-      <div className="flex items-center pr-6 lg:border-r lg:border-white/15">
-        <svg aria-label="Nike" viewBox="0 0 64 24" className="h-5 sm:h-6 w-auto fill-current">
-          <path d="M14.2 19.8C8.3 19.8 4.4 16.5 5.4 11.1c.5-2.6 2-5.4 4.2-7.8-1.4 3.4-1.3 6.2.8 7.8 2 1.5 5.5 1.4 10.6.1L60.2 1.2 18.8 18.7c-1.7.7-3.2 1.1-4.6 1.1Z" />
-        </svg>
-      </div>
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="w-4 h-4 shrink-0 text-[#DD5036]" fill="none">
+      <circle cx="10" cy="10" r="6.8" stroke="currentColor" strokeWidth="1.7" />
+      <polygon points="8.2,7 13.8,10 8.2,13" fill="currentColor" />
+    </svg>
+  );
+}
 
-      {/* Google */}
-      <div className="flex items-center pr-6 lg:border-r lg:border-white/15">
-        <span className="text-[19px] sm:text-[21px] font-semibold tracking-[-0.03em] text-[#EAE3DB]">
-          Google
+function ToolTrack({ items }: { items: MarketingToolItem[] }) {
+  return (
+    <div className="flex items-center shrink-0">
+      {items.map((tool) => (
+        <div
+          key={tool.name}
+          className="flex items-center gap-2.5 pr-7 sm:pr-9 mr-7 sm:mr-9 border-r border-white/12 whitespace-nowrap shrink-0"
+        >
+          <ToolGlyph name={tool.name} />
+          <span className="text-[14.5px] sm:text-[16px] font-semibold tracking-[-0.015em] text-[#EAE3DB]/92">
+            {tool.name}
+          </span>
+          <span className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-[#EAE3DB]/45">
+            {tool.channel}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function MarketingToolsMarquee() {
+  return (
+    <div className="w-full flex flex-col gap-2.5">
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-[10px] sm:text-[10.5px] font-bold tracking-[0.18em] uppercase text-[#EAE3DB]/55">
+          PLATFORMS &amp; TOOLS WE RUN ACROSS DIGITAL · EMAIL · SOCIAL
         </span>
       </div>
 
-      {/* Adobe A */}
-      <div className="flex items-center pr-6 lg:border-r lg:border-white/15">
-        <svg aria-label="Adobe" viewBox="0 0 32 28" className="h-5 sm:h-6 w-auto fill-current">
-          <path d="M19.9 2H29v24L19.9 2Zm-7.8 0H3v24L12.1 2ZM16 10.8l5.8 15.2h-4.1l-1.8-4.8h-4.2l4.3-10.4Z" />
-        </svg>
-      </div>
+      <div
+        className="tools-marquee-wrap relative w-full overflow-hidden py-1"
+        aria-label="Digital Marketing, Email Marketing, and Social Media Marketing Tools"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-16 z-10 bg-gradient-to-r from-[#11100E] to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-16 z-10 bg-gradient-to-l from-[#11100E] to-transparent"
+        />
 
-      {/* Spotify */}
-      <div className="flex items-center gap-2 pr-6 lg:border-r lg:border-white/15">
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current">
-          <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.6 14.4a.75.75 0 0 1-1.03.25c-2.83-1.73-6.4-2.12-10.6-1.16a.75.75 0 0 1-.33-1.46c4.6-1.05 8.53-.6 11.71 1.34a.75.75 0 0 1 .25 1.03Zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.24-1.99-8.18-2.57-12.01-1.41a.94.94 0 0 1-.54-1.8c4.38-1.33 9.82-.68 13.53 1.6a.94.94 0 0 1 .31 1.3Zm.13-3.4c-3.89-2.31-10.31-2.52-14.02-1.4a1.13 1.13 0 1 1-.65-2.16c4.26-1.29 11.35-1.04 15.82 1.61a1.13 1.13 0 0 1-1.15 1.95Z" />
-        </svg>
-        <span className="text-[17px] sm:text-[18px] font-bold tracking-[-0.02em]">Spotify</span>
-      </div>
-
-      {/* Microsoft */}
-      <div className="flex items-center gap-2 pr-6 lg:border-r lg:border-white/15">
-        <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 fill-current">
-          <rect x="1" y="1" width="8" height="8" />
-          <rect x="11" y="1" width="8" height="8" />
-          <rect x="1" y="11" width="8" height="8" />
-          <rect x="11" y="11" width="8" height="8" />
-        </svg>
-        <span className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em]">Microsoft</span>
-      </div>
-
-      {/* Meta */}
-      <div className="flex items-center gap-2">
-        <svg aria-hidden="true" viewBox="0 0 28 18" className="h-4 w-auto stroke-current fill-none" strokeWidth="2.3">
-          <path d="M6.2 14.5c-2.6 0-4.2-2.2-4.2-5 0-3.2 2-6 4.7-6 2.3 0 4.3 2.1 7.3 6.2 3-4.1 5-6.2 7.3-6.2 2.7 0 4.7 2.8 4.7 6 0 2.8-1.6 5-4.2 5-2.2 0-4-1.7-6.3-4.9l-1.5-2.1-1.5 2.1c-2.3 3.2-4.1 4.9-6.3 4.9Z" />
-        </svg>
-        <span className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em]">Meta</span>
+        <div className="tools-marquee-track flex items-center w-max will-change-transform">
+          <ToolTrack items={MARKETING_TOOLS} />
+          <div aria-hidden="true" className="tools-marquee-clone flex items-center shrink-0">
+            <ToolTrack items={MARKETING_TOOLS} />
+          </div>
+        </div>
       </div>
     </div>
   );

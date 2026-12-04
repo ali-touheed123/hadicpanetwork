@@ -1,5 +1,16 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowUpRight, Calendar, Check, CheckCircle2, Clock, MessageCircle, Star, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  ArrowUpRight,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Mail,
+  MessageCircle,
+  MessageSquare,
+  Phone,
+  Star,
+  X,
+} from 'lucide-react';
 import {
   AGENCY_META,
   CORE_SERVICES,
@@ -10,24 +21,22 @@ import {
   type CoreServiceCard,
   type ProjectCaseStudy,
 } from '../data/landingData';
+import { detectLocalTimezone, type CountryOption } from '../data/countries';
+import { submitLead } from '../lib/leadCapture';
+import { CountryCombobox } from './CountryCombobox';
+import {
+  DiscoverySchedulePicker,
+  formatReadableSchedule,
+} from './DiscoverySchedulePicker';
 
-function getUpcomingWeekdays(count = 5) {
-  const days: { id: string; label: string; shortDay: string }[] = [];
-  const cursor = new Date();
-  while (days.length < count) {
-    cursor.setDate(cursor.getDate() + 1);
-    const dayOfWeek = cursor.getDay();
-    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
-      const id = cursor.toISOString().slice(0, 10);
-      const shortDay = cursor.toLocaleDateString('en-US', { weekday: 'short' });
-      const label = cursor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      days.push({ id, shortDay, label });
-    }
-  }
-  return days;
+function getTomorrowLocalIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
-
-const CALL_TIME_SLOTS = ['10:00', '11:30', '13:30', '15:00', '16:30'] as const;
 
 const SERVICE_OPTIONS = [
   'Digital Marketing',
@@ -50,19 +59,21 @@ export function QuoteModal({
   onClose,
   onOpenLegal,
 }: QuoteModalProps) {
-  const upcomingDays = useMemo(() => getUpcomingWeekdays(5), []);
   const [mode, setMode] = useState<'quote' | 'call'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [company, setCompany] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState<CountryOption | null>(null);
   const [selectedServices, setSelectedServices] = useState<string[]>(['Digital Marketing']);
-  const [selectedDay, setSelectedDay] = useState(upcomingDays[0]?.id ?? '');
-  const [selectedSlot, setSelectedSlot] = useState<string>(CALL_TIME_SLOTS[1]);
+  const [selectedDay, setSelectedDay] = useState(() => getTomorrowLocalIso());
+  const [selectedSlot, setSelectedSlot] = useState('11:00');
+  const [timezone, setTimezone] = useState(() => detectLocalTimezone());
   const [notes, setNotes] = useState('');
   const [consentChecked, setConsentChecked] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
@@ -100,10 +111,9 @@ export function QuoteModal({
     );
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (honeypot.trim()) {
-      // Quietly discard automated bot submission
       setSubmitted(true);
       return;
     }
@@ -119,8 +129,12 @@ export function QuoteModal({
       setError('Please enter a valid phone or WhatsApp number.');
       return;
     }
+    if (!selectedCountry) {
+      setError('Please search and select your country or market.');
+      return;
+    }
     if (mode === 'call' && (!selectedDay || !selectedSlot)) {
-      setError('Please choose a preferred day and time slot for your call.');
+      setError('Please choose any future date and custom time for your call.');
       return;
     }
     if (!consentChecked) {
@@ -128,7 +142,33 @@ export function QuoteModal({
       return;
     }
     setError('');
-    setSubmitted(true);
+    setIsSubmitting(true);
+    try {
+      await submitLead({
+        type: mode,
+        name: name.trim(),
+        email: email.trim(),
+        phone: whatsapp.trim(),
+        company: company.trim() || undefined,
+        country: selectedCountry.name,
+        countryCode: selectedCountry.code,
+        region: selectedCountry.region,
+        lat: selectedCountry.lat,
+        lng: selectedCountry.lng,
+        services: selectedServices,
+        preferredDay: mode === 'call' ? selectedDay : undefined,
+        preferredSlot: mode === 'call' ? selectedSlot : undefined,
+        timezone: mode === 'call' ? timezone : detectLocalTimezone(),
+        notes: notes.trim() || undefined,
+        sourcePage: typeof window !== 'undefined' ? window.location.pathname : '/',
+        context: initialContext || 'Quote Modal',
+      });
+      setSubmitted(true);
+    } catch {
+      setError('We could not save your enquiry. Please email or WhatsApp us directly.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const resetAndClose = () => {
@@ -138,13 +178,12 @@ export function QuoteModal({
     setEmail('');
     setWhatsapp('');
     setCompany('');
+    setSelectedCountry(null);
     setNotes('');
     setConsentChecked(false);
     setHoneypot('');
     onClose();
   };
-
-  const chosenDayObj = upcomingDays.find((d) => d.id === selectedDay);
 
   return (
     <div
@@ -183,17 +222,19 @@ export function QuoteModal({
               We&apos;ll be in touch, <em className="italic text-[#DD5036]">{name || 'partner'}.</em>
             </h3>
             <p className="mt-3 text-[14.5px] leading-[1.58] text-[#171717]/82">
-              {mode === 'call' && chosenDayObj ? (
+              {mode === 'call' ? (
                 <>
                   We received your call request for{' '}
                   <strong>
-                    {chosenDayObj.shortDay}, {chosenDayObj.label} at {selectedSlot}
+                    {formatReadableSchedule(selectedDay, selectedSlot)} ({timezone})
                   </strong>{' '}
-                  covering <strong>{selectedServices.join(', ')}</strong>.{' '}
+                  from <strong>{selectedCountry?.name || 'your region'}</strong> covering{' '}
+                  <strong>{selectedServices.join(', ')}</strong>.{' '}
                 </>
               ) : (
                 <>
-                  We received your custom quote request for{' '}
+                  We received your custom quote request from{' '}
+                  <strong>{selectedCountry?.name || 'your region'}</strong> covering{' '}
                   <strong>{selectedServices.join(', ')}</strong>.{' '}
                 </>
               )}
@@ -218,7 +259,31 @@ export function QuoteModal({
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[#171717]/25 hover:border-[#DD5036] hover:text-[#DD5036] text-[#141414] text-[13.5px] font-medium transition-colors"
               >
                 <MessageCircle className="w-4 h-4 text-[#DD5036]" />
-                <span>Chat on WhatsApp ({AGENCY_META.whatsappDisplay})</span>
+                <span>WhatsApp ({AGENCY_META.whatsappDisplay})</span>
+              </a>
+
+              <a
+                href={AGENCY_META.phoneHref}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[#171717]/25 hover:border-[#DD5036] hover:text-[#DD5036] text-[#141414] text-[13.5px] font-medium transition-colors tabular-nums"
+              >
+                <Phone className="w-4 h-4 text-[#DD5036]" />
+                <span>Call {AGENCY_META.phoneDisplay}</span>
+              </a>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-[#171717]/75">
+              <a href={AGENCY_META.emailHref} className="inline-flex items-center gap-1.5 hover:text-[#DD5036]">
+                <Mail className="w-3.5 h-3.5 text-[#DD5036]" />
+                <span>{AGENCY_META.email}</span>
+              </a>
+              <a
+                href={AGENCY_META.teamsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 hover:text-[#DD5036]"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[#DD5036]" />
+                <span>Teams: {AGENCY_META.teamsId}</span>
               </a>
             </div>
           </div>
@@ -293,58 +358,15 @@ export function QuoteModal({
               </div>
 
               {mode === 'call' && (
-                <div className="p-4 rounded-xl bg-white/75 border border-[#171717]/12 flex flex-col gap-3">
-                  <div className="flex items-center justify-between text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[#171717]/75">
-                    <span>1. Choose Preferred Day</span>
-                    <span className="inline-flex items-center gap-1 text-[#DD5036]">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>25-min call</span>
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-5 gap-2">
-                    {upcomingDays.map((day) => {
-                      const active = selectedDay === day.id;
-                      return (
-                        <button
-                          key={day.id}
-                          type="button"
-                          onClick={() => setSelectedDay(day.id)}
-                          className={`py-2 px-1.5 rounded-lg border text-center transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#DD5036] border-[#DD5036] text-[#141414] font-bold'
-                              : 'bg-white border-[#171717]/15 text-[#171717] hover:border-[#141414]'
-                          }`}
-                        >
-                          <div className="text-[10.5px] uppercase tracking-[0.06em]">{day.shortDay}</div>
-                          <div className="text-[12px] font-semibold mt-0.5 tabular-nums">{day.label}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[#171717]/75 pt-1">
-                    2. Choose Time Window (10:00–18:00)
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {CALL_TIME_SLOTS.map((slot) => {
-                      const active = selectedSlot === slot;
-                      return (
-                        <button
-                          key={slot}
-                          type="button"
-                          onClick={() => setSelectedSlot(slot)}
-                          className={`px-3.5 py-1.5 rounded-lg border text-[12.5px] font-semibold tabular-nums transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#141414] border-[#141414] text-[#F3EDE6]'
-                              : 'bg-white border-[#171717]/15 text-[#171717] hover:border-[#141414]'
-                          }`}
-                        >
-                          {slot}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                <DiscoverySchedulePicker
+                  selectedDate={selectedDay}
+                  onDateChange={setSelectedDay}
+                  selectedTime={selectedSlot}
+                  onTimeChange={setSelectedSlot}
+                  timezone={timezone}
+                  onTimezoneChange={setTimezone}
+                  variant="modal"
+                />
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -386,7 +408,7 @@ export function QuoteModal({
                     type="tel"
                     value={whatsapp}
                     onChange={(e) => setWhatsapp(e.target.value)}
-                    placeholder="+1 / +971 / +92 ..."
+                    placeholder="+1 / +44 / +971 / +92 ..."
                     className="w-full rounded-lg border border-[#171717]/20 bg-white/85 px-3.5 py-2.5 text-[14px] text-[#141414] focus:outline-none focus:border-[#DD5036]"
                   />
                 </div>
@@ -404,6 +426,14 @@ export function QuoteModal({
                   />
                 </div>
               </div>
+
+              <CountryCombobox
+                value={selectedCountry}
+                onChange={setSelectedCountry}
+                variant="modal-light"
+                label="Your Country / Target Market"
+                required
+              />
 
               {/* Multi-Select Core Services */}
               <div>
@@ -482,15 +512,24 @@ export function QuoteModal({
               )}
 
               <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[#171717]/12">
-                <a
-                  href={AGENCY_META.whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#171717]/80 hover:text-[#DD5036] transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4 text-[#DD5036]" />
-                  <span>Prefer WhatsApp? {AGENCY_META.whatsappDisplay}</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] font-semibold text-[#171717]/80">
+                  <a
+                    href={AGENCY_META.whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-[#DD5036] transition-colors"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-[#DD5036]" />
+                    <span>WhatsApp: {AGENCY_META.whatsappDisplay}</span>
+                  </a>
+                  <a
+                    href={AGENCY_META.phoneHref}
+                    className="inline-flex items-center gap-1.5 hover:text-[#DD5036] transition-colors tabular-nums"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#DD5036]" />
+                    <span>Tel: {AGENCY_META.phoneDisplay}</span>
+                  </a>
+                </div>
 
                 <div className="flex items-center gap-2.5 ml-auto">
                   <button
@@ -502,9 +541,16 @@ export function QuoteModal({
                   </button>
                   <button
                     type="submit"
-                    className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#141414] hover:bg-[#DD5036] text-[#F3EDE6] text-[13px] font-semibold transition-colors cursor-pointer"
+                    disabled={isSubmitting}
+                    className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#141414] hover:bg-[#DD5036] disabled:opacity-60 text-[#F3EDE6] text-[13px] font-semibold transition-colors cursor-pointer"
                   >
-                    <span>{mode === 'call' ? 'Confirm Discovery Call' : 'Request Free Quote'}</span>
+                    <span>
+                      {isSubmitting
+                        ? 'Submitting...'
+                        : mode === 'call'
+                          ? 'Confirm Discovery Call'
+                          : 'Request Free Quote'}
+                    </span>
                     <ArrowUpRight className="w-4 h-4 stroke-[2]" />
                   </button>
                 </div>
@@ -1171,6 +1217,19 @@ export function LegalModal({ type, onClose }: LegalModalProps) {
               </p>
             </>
           )}
+
+          <div className="pt-4 mt-4 border-t border-[#171717]/12 text-[12.5px] leading-[1.6] text-[#171717]/78 space-y-1">
+            <div>
+              <strong>Registered Office:</strong> {AGENCY_META.legalName} · {AGENCY_META.address}
+            </div>
+            <div>
+              <strong>Direct Contact:</strong>{' '}
+              <a href={AGENCY_META.emailHref} className="underline decoration-[#DD5036]">
+                {AGENCY_META.email}
+              </a>{' '}
+              · Tel: {AGENCY_META.phoneDisplay} · Teams: {AGENCY_META.teamsId} · WhatsApp: {AGENCY_META.whatsappDisplay}
+            </div>
+          </div>
         </div>
       </div>
     </div>

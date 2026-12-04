@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { ArrowUpRight, Calendar } from 'lucide-react';
-import arrowVermilion from './assets/extracted/arrow-vermilion.webp';
+const arrowVermilion = 'https://cdn.hadicpanetwork.com/assets/extracted/arrow-vermilion.webp';
 import { Navbar } from './components/Navbar';
 import {
   DesktopCollageLayers,
@@ -29,15 +29,42 @@ import {
   ServicesDrawer,
 } from './components/InteractiveOverlays';
 import { IntroCurtain } from './components/IntroCurtain';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ServiceDetailPage } from './pages/ServiceDetailPage';
+import { AboutPage } from './pages/AboutPage';
+import { PricingPage } from './pages/PricingPage';
+import { WorkPage } from './pages/WorkPage';
+import { ContactPage } from './pages/ContactPage';
+import { LegalPage } from './pages/LegalPage';
+import { AdminPanelPage } from './pages/AdminPanelPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import type { ServiceItem } from './data/heroContent';
 import type { CoreServiceCard, ProjectCaseStudy } from './data/landingData';
+import {
+  normalizeRoute,
+  routeToActiveNav,
+  serviceIdToRoute,
+  type AppRoute,
+} from './lib/routing';
+import { usePageSeo } from './lib/seo';
+import { testFirestoreConnection } from './lib/firebase';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const heroRef = useRef<HTMLElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
-  const [activeNav, setActiveNav] = useState<string>('home');
+  const pendingScrollIdRef = useRef<string | null>(null);
+
+  const [currentRoute, setCurrentRoute] = useState<AppRoute>(() => {
+    if (typeof window === 'undefined') return '/';
+    return normalizeRoute(window.location.pathname);
+  });
+  const [activeNav, setActiveNav] = useState<string>(() =>
+    typeof window === 'undefined'
+      ? 'home'
+      : routeToActiveNav(normalizeRoute(window.location.pathname))
+  );
   const [activeServiceId, setActiveServiceId] = useState<string | null>(null);
   const [highlightedCard, setHighlightedCard] = useState<CollageHighlightTarget>(null);
   const [talkActive, setTalkActive] = useState(false);
@@ -54,15 +81,30 @@ export default function App() {
   const [allServicesDrawerOpen, setAllServicesDrawerOpen] = useState(false);
   const [legalModalType, setLegalModalType] = useState<'privacy' | 'terms' | null>(null);
 
-  // Opening Preloader Curtain State
+  // Opening Preloader Curtain State (Home "/" only)
   const [introMounted, setIntroMounted] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const initial = normalizeRoute(window.location.pathname);
+    return initial === '/' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
   const [heroRevealReady, setHeroRevealReady] = useState(() => {
     if (typeof window === 'undefined') return true;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const initial = normalizeRoute(window.location.pathname);
+    return initial !== '/' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
+
+  // Dynamic per-route SEO, AEO (FAQPage), GEO & BreadcrumbList JSON-LD
+  usePageSeo(currentRoute);
+
+  useEffect(() => {
+    testFirestoreConnection();
+  }, []);
+
+  useEffect(() => {
+    if (currentRoute !== '/') {
+      document.documentElement.classList.remove('intro-pending');
+    }
+  }, [currentRoute]);
 
   const handleIntroRevealStart = useCallback(() => {
     document.documentElement.classList.remove('intro-pending');
@@ -114,6 +156,30 @@ export default function App() {
     };
   }, []);
 
+  // Sync browser back/forward history
+  useEffect(() => {
+    const handlePopState = () => {
+      const next = normalizeRoute(window.location.pathname);
+      document.documentElement.classList.remove('intro-pending');
+      setIntroMounted(false);
+      setHeroRevealReady(true);
+      setCurrentRoute(next);
+      setActiveNav(routeToActiveNav(next));
+      requestAnimationFrame(() => {
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(0, { immediate: true, force: true });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+        window.setTimeout(() => {
+          window.dispatchEvent(new Event('hadicpa:refresh-scroll'));
+        }, 60);
+      });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // Lock background Lenis scroll while intro curtain or interactive drawers/modals are active
   const isOverlayOpen =
     introMounted ||
@@ -136,9 +202,99 @@ export default function App() {
     }
   }, [isOverlayOpen]);
 
+  const scrollToSection = useCallback((sectionId: string) => {
+    const lenis = lenisRef.current;
+    if (sectionId === 'top') {
+      if (lenis) {
+        lenis.scrollTo(0, {
+          duration: 1.1,
+          force: true,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    const target = document.getElementById(sectionId);
+    if (target) {
+      if (lenis) {
+        lenis.scrollTo(target, {
+          duration: 1.15,
+          force: true,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+      } else {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, []);
+
+  const navigateToRoute = useCallback(
+    (route: AppRoute, pendingSection?: string) => {
+      setQuoteModalOpen(false);
+      setPricingDrawerOpen(false);
+      setSelectedProject(null);
+      setAllProjectsDrawerOpen(false);
+      setReviewsDrawerOpen(false);
+      setSelectedCoreService(null);
+      setAllServicesDrawerOpen(false);
+      setLegalModalType(null);
+
+      if (pendingSection) {
+        pendingScrollIdRef.current = pendingSection;
+      }
+
+      if (route !== currentRoute) {
+        window.history.pushState({}, '', route);
+        document.documentElement.classList.remove('intro-pending');
+        setIntroMounted(false);
+        setHeroRevealReady(true);
+        setCurrentRoute(route);
+        setActiveNav(routeToActiveNav(route));
+      } else {
+        setActiveNav(routeToActiveNav(route));
+      }
+
+      requestAnimationFrame(() => {
+        if (!pendingSection) {
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(0, { immediate: true, force: true });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }
+        }
+        window.setTimeout(() => {
+          window.dispatchEvent(new Event('hadicpa:refresh-scroll'));
+        }, 70);
+      });
+    },
+    [currentRoute]
+  );
+
+  // Execute deferred cross-page section scroll (e.g. clicking FAQ from subpage footer)
+  useEffect(() => {
+    const pendingId = pendingScrollIdRef.current;
+    if (!pendingId) return;
+    const timer = window.setTimeout(() => {
+      scrollToSection(pendingId);
+      pendingScrollIdRef.current = null;
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [currentRoute, scrollToSection]);
+
+  // Refresh ScrollTrigger measurements whenever route changes
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      window.dispatchEvent(new Event('hadicpa:refresh-scroll'));
+    }, 90);
+    return () => window.clearTimeout(timer);
+  }, [currentRoute]);
+
   useLayoutEffect(() => {
     const root = heroRef.current;
-    if (!root || !heroRevealReady) return;
+    if (currentRoute !== '/' || !root || !heroRevealReady) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) return;
@@ -150,14 +306,12 @@ export default function App() {
         gsap.set('.hero-stage', { autoAlpha: 1 });
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
-        // 1. Navbar subtle entrance
         tl.from('[data-animate="navbar"]', {
           y: -14,
           opacity: 0,
           duration: 0.65,
         });
 
-        // 2. Eyebrow & horizontal rule
         tl.from(
           '[data-animate="eyebrow-text"]',
           { y: 10, opacity: 0, duration: 0.5 },
@@ -168,7 +322,6 @@ export default function App() {
           '-=0.4'
         );
 
-        // 3. Headline line reveal
         tl.from(
           '[data-animate="headline-line"]',
           {
@@ -181,7 +334,6 @@ export default function App() {
           '-=0.35'
         );
 
-        // 4. Supporting text & CTAs
         tl.from(
           '[data-animate="support-copy"]',
           { y: 16, opacity: 0, duration: 0.55 },
@@ -192,7 +344,6 @@ export default function App() {
           '-=0.4'
         );
 
-        // 5. Right-side layered collage & portrait clipping-mask reveal
         tl.from(
           '[data-animate="skyline"]',
           { y: -24, opacity: 0, duration: 0.75 },
@@ -237,7 +388,6 @@ export default function App() {
             0.55
           );
 
-        // 6. Subtle portrait parallax + calm Hero hold recede under Section 02 dome
         gsap.to('[data-animate="portrait"]', {
           yPercent: -3,
           ease: 'none',
@@ -278,7 +428,6 @@ export default function App() {
         );
       });
 
-      // Ensure document-order ScrollTrigger calculation across all sections
       requestAnimationFrame(() => {
         ScrollTrigger.sort();
         ScrollTrigger.refresh();
@@ -286,73 +435,56 @@ export default function App() {
     }, heroRef);
 
     return () => ctx.revert();
-  }, [heroRevealReady]);
+  }, [heroRevealReady, currentRoute]);
 
-  const scrollToSection = (sectionId: string) => {
-    const lenis = lenisRef.current;
-    if (sectionId === 'top') {
-      if (lenis) {
-        lenis.scrollTo(0, {
-          duration: 1.1,
-          force: true,
-          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      return;
-    }
-
-    const target = document.getElementById(sectionId);
-    if (target) {
-      if (lenis) {
-        lenis.scrollTo(target, {
-          duration: 1.15,
-          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        });
-      } else {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-  };
-
-  const handleOpenQuote = (context?: string, mode: 'quote' | 'call' = 'quote') => {
+  const handleOpenQuote = useCallback((context?: string, mode: 'quote' | 'call' = 'quote') => {
     setQuoteContext(context);
     setQuoteModalMode(mode);
     setQuoteModalOpen(true);
     setTalkActive(true);
-  };
+  }, []);
 
-  const handleOpenCall = (context?: string) => {
-    handleOpenQuote(context || 'Discovery Call', 'call');
-  };
+  const handleOpenCall = useCallback(
+    (context?: string) => {
+      handleOpenQuote(context || 'Discovery Call', 'call');
+    },
+    [handleOpenQuote]
+  );
 
   const handleNavSelect = (id: string) => {
     setActiveNav(id);
     if (id === 'home') {
       setActiveServiceId(null);
       setHighlightedCard(null);
-      scrollToSection('top');
+      if (currentRoute !== '/') {
+        navigateToRoute('/');
+      } else {
+        scrollToSection('top');
+      }
     } else if (id === 'services') {
-      scrollToSection('services');
+      navigateToRoute('/services/digital-marketing');
     } else if (id === 'pricing') {
-      setPricingDrawerOpen(true);
+      navigateToRoute('/pricing');
     } else if (id === 'work') {
-      scrollToSection('work');
+      navigateToRoute('/work');
     } else if (id === 'about') {
-      scrollToSection('who-we-help');
+      navigateToRoute('/about');
     } else if (id === 'contact') {
-      scrollToSection('contact');
+      navigateToRoute('/contact');
     }
   };
 
   const handleSelectService = (service: ServiceItem) => {
-    setActiveNav('services');
-    setActiveServiceId((prev) => {
-      const next = prev === service.id ? null : service.id;
-      setHighlightedCard(next ? service.targetCard : null);
-      return next;
-    });
+    if (currentRoute === '/') {
+      setActiveNav('services');
+      setActiveServiceId((prev) => {
+        const next = prev === service.id ? null : service.id;
+        setHighlightedCard(next ? service.targetCard : null);
+        return next;
+      });
+      return;
+    }
+    navigateToRoute(serviceIdToRoute(service.id));
   };
 
   const handleCardClick = (target: Exclude<CollageHighlightTarget, null>) => {
@@ -360,7 +492,6 @@ export default function App() {
   };
 
   const handleQuoteClick = () => {
-    setActiveNav('contact');
     handleOpenQuote('Connected Growth Strategy', 'quote');
   };
 
@@ -368,287 +499,388 @@ export default function App() {
     scrollToSection('services');
   };
 
-  return (
-    <main id="top" className="min-h-screen w-full bg-[#F3EDE6] text-[#171717] overflow-x-clip">
-      {introMounted && (
-        <IntroCurtain
-          onRevealStart={handleIntroRevealStart}
-          onComplete={handleIntroComplete}
+  const renderPageContent = () => {
+    if (
+      currentRoute === '/services/digital-marketing' ||
+      currentRoute === '/services/email-marketing' ||
+      currentRoute === '/services/social-media-marketing'
+    ) {
+      return (
+        <ServiceDetailPage
+          slug={currentRoute}
+          onNavigateRoute={navigateToRoute}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+          onBookCall={(ctx) => handleOpenCall(ctx)}
         />
-      )}
+      );
+    }
 
-      {/* SECTION 01 + 02 OVERLAP STAGE: Sticky Hero recedes beneath Section 02's dome */}
-      <div className="relative w-full">
-        {/* SECTION 01: HERO */}
-        <section
-          ref={heroRef}
-          aria-label="Hadicpa Network Hero"
-          className="hero-cqw relative lg:sticky lg:top-0 z-10 w-full min-h-screen bg-[#F3EDE6] overflow-x-clip flex flex-col justify-between"
-        >
-          {/* Desktop aspect-locked stage (fits cleanly inside 100svh on all desktop viewports) */}
-          <div
-            className={`hero-stage hidden lg:block relative w-full h-[calc(56.28*var(--u))] my-auto ${
-              heroRevealReady ? 'opacity-100' : 'opacity-0'
-            }`}
+    if (currentRoute === '/about') {
+      return (
+        <AboutPage
+          onNavigateRoute={navigateToRoute}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+          onBookCall={(ctx) => handleOpenCall(ctx)}
+        />
+      );
+    }
+
+    if (currentRoute === '/pricing') {
+      return (
+        <PricingPage
+          onNavigateRoute={navigateToRoute}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+          onBookCall={(ctx) => handleOpenCall(ctx)}
+        />
+      );
+    }
+
+    if (currentRoute === '/work') {
+      return (
+        <WorkPage
+          onNavigateRoute={navigateToRoute}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+          onBookCall={(ctx) => handleOpenCall(ctx)}
+        />
+      );
+    }
+
+    if (currentRoute === '/contact') {
+      return (
+        <ContactPage
+          initialContext={quoteContext}
+          onNavigateRoute={navigateToRoute}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+        />
+      );
+    }
+
+    if (currentRoute === '/privacy-policy' || currentRoute === '/terms') {
+      return (
+        <LegalPage
+          type={currentRoute === '/privacy-policy' ? 'privacy' : 'terms'}
+          onNavigateRoute={navigateToRoute}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+        />
+      );
+    }
+
+    if (currentRoute === '/admin') {
+      return (
+        <ErrorBoundary fallbackTitle="Admin Console Recovery">
+          <AdminPanelPage onNavigateRoute={navigateToRoute} />
+        </ErrorBoundary>
+      );
+    }
+
+    if (currentRoute === '/404') {
+      return (
+        <NotFoundPage
+          attemptedPath={typeof window !== 'undefined' ? window.location.pathname : '/404'}
+          onNavigateRoute={navigateToRoute}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+        />
+      );
+    }
+
+    return (
+      <>
+        {/* SECTION 01 + 02 OVERLAP STAGE: Sticky Hero recedes beneath Section 02's dome */}
+        <div className="relative w-full">
+          {/* SECTION 01: HERO */}
+          <section
+            ref={heroRef}
+            aria-label="Hadicpa Network Hero"
+            className="hero-cqw relative lg:sticky lg:top-0 z-10 w-full min-h-screen bg-[#F3EDE6] overflow-x-clip flex flex-col justify-between"
           >
-            {/* Navbar bottom hairline divider sits at z-10 beneath skyline z-20 */}
+            {/* Desktop aspect-locked stage (fits cleanly inside 100svh on all desktop viewports) */}
             <div
-              aria-hidden="true"
-              className="absolute top-[calc(5.98*var(--u))] left-[2.69%] right-[2.69%] h-[1px] bg-[#171717]/25 pointer-events-none z-10"
-            />
-
-            <Navbar
-              activeNav={activeNav}
-              activeServiceId={activeServiceId}
-              onSelectNav={handleNavSelect}
-              onSelectService={handleSelectService}
-              onQuoteClick={handleQuoteClick}
-              onOpenPricing={() => setPricingDrawerOpen(true)}
-            />
-
-            {/* Right-side layered photographic & graphic collage */}
-            <DesktopCollageLayers
-              highlightedCard={highlightedCard}
-              onCardClick={handleCardClick}
-            />
-
-            {/* Hand-drawn vermilion arrow pointing to the smartphone card */}
-            <div
-              data-animate="arrow-vermilion"
-              className="absolute right-[calc(62.56*var(--u))] top-[68.44%] w-[calc(11.48*var(--u))] z-30 pointer-events-none select-none"
+              className={`hero-stage hidden lg:block relative w-full h-[calc(56.28*var(--u))] my-auto ${
+                heroRevealReady ? 'opacity-100' : 'opacity-0'
+              }`}
             >
-              <img
-                src={arrowVermilion}
-                alt=""
+              {/* Navbar bottom hairline divider sits at z-10 beneath skyline z-20 */}
+              <div
                 aria-hidden="true"
-                className="w-full h-auto block mix-blend-multiply"
-                draggable={false}
+                className="absolute top-[calc(5.98*var(--u))] left-[2.69%] right-[2.69%] h-[1px] bg-[#171717]/25 pointer-events-none z-10"
               />
-            </div>
 
-            {/* Exact absolute-positioned Left Editorial Column relative to 1672x941 stage */}
-            <div className="absolute inset-0 z-30 pointer-events-none">
-              {/* Eyebrow */}
-              <div className="absolute left-[2.75%] top-[20.19%] flex items-center gap-[calc(1.50*var(--u))]">
-                <span
-                  data-animate="eyebrow-text"
-                  className="text-[calc(0.75*var(--u))] font-semibold tracking-[0.23em] uppercase text-[#171717] whitespace-nowrap"
-                >
-                  CREATIVE DIGITAL GROWTH AGENCY · US &amp; GULF
-                </span>
-                <span
-                  data-animate="eyebrow-rule"
+              <Navbar
+                variant="light"
+                activeNav={activeNav}
+                activeServiceId={activeServiceId}
+                currentRoute={currentRoute}
+                onSelectNav={handleNavSelect}
+                onSelectService={handleSelectService}
+                onNavigateRoute={navigateToRoute}
+                onQuoteClick={handleQuoteClick}
+                onOpenPricing={() => setPricingDrawerOpen(true)}
+              />
+
+              {/* Right-side layered photographic & graphic collage */}
+              <DesktopCollageLayers
+                highlightedCard={highlightedCard}
+                onCardClick={handleCardClick}
+              />
+
+              {/* Hand-drawn vermilion arrow pointing to the smartphone card */}
+              <div
+                data-animate="arrow-vermilion"
+                className="absolute right-[calc(62.56*var(--u))] top-[68.44%] w-[calc(11.48*var(--u))] z-30 pointer-events-none select-none"
+              >
+                <img
+                  src={arrowVermilion}
+                  alt=""
                   aria-hidden="true"
-                  className="block w-[calc(7.2*var(--u))] h-[1px] bg-[#171717]/35 shrink-0"
+                  className="w-full h-auto block mix-blend-multiply"
+                  draggable={false}
                 />
               </div>
 
-              {/* Stacked 3-Line Headline */}
-              <h1 className="absolute left-[2.75%] top-[25.9%] text-[calc(6.35*var(--u))] font-extrabold leading-[0.92] tracking-[-0.035em] text-[#141414]">
-                <span className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
-                  <span data-animate="headline-line" className="block">
-                    Good businesses
+              {/* Exact absolute-positioned Left Editorial Column relative to 1672x941 stage */}
+              <div className="absolute inset-0 z-30 pointer-events-none">
+                <div className="absolute left-[2.75%] top-[20.19%] flex items-center gap-[calc(1.50*var(--u))]">
+                  <span
+                    data-animate="eyebrow-text"
+                    className="text-[calc(0.75*var(--u))] font-semibold tracking-[0.23em] uppercase text-[#171717] whitespace-nowrap"
+                  >
+                    CREATIVE DIGITAL GROWTH AGENCY · WORLDWIDE
                   </span>
-                </span>
-                <span className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
-                  <span data-animate="headline-line" className="block">
-                    deserve
-                  </span>
-                </span>
-                <span className="block overflow-hidden pb-[0.14em] -mb-[0.14em]">
-                  <span data-animate="headline-line" className="block">
-                    <em className="italic font-extrabold text-[#DD5036] tracking-[-0.025em] pr-[0.04em]">great</em>{' '}
-                    marketing.
-                  </span>
-                </span>
-              </h1>
+                  <span
+                    data-animate="eyebrow-rule"
+                    aria-hidden="true"
+                    className="block w-[calc(7.2*var(--u))] h-[1px] bg-[#171717]/35 shrink-0"
+                  />
+                </div>
 
-              {/* Supporting Copy */}
-              <p
-                data-animate="support-copy"
-                className="absolute left-[2.81%] top-[61.6%] w-[calc(37.5*var(--u))] text-[calc(1.28*var(--u))] font-normal leading-[1.38] tracking-[-0.01em] text-[#171717]/90"
-              >
-                <strong className="font-semibold text-[#141414]">More reach. More leads. More growth.</strong>{' '}
-                We help businesses generate qualified enquiries through connected digital, email, and social marketing.
-              </p>
+                <h1 className="absolute left-[2.75%] top-[25.9%] text-[calc(6.35*var(--u))] font-extrabold leading-[0.92] tracking-[-0.035em] text-[#141414]">
+                  <span className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
+                    <span data-animate="headline-line" className="block">
+                      Good businesses
+                    </span>
+                  </span>
+                  <span className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
+                    <span data-animate="headline-line" className="block">
+                      deserve
+                    </span>
+                  </span>
+                  <span className="block overflow-hidden pb-[0.14em] -mb-[0.14em]">
+                    <span data-animate="headline-line" className="block">
+                      <em className="italic font-extrabold text-[#DD5036] tracking-[-0.025em] pr-[0.04em]">great</em>{' '}
+                      marketing.
+                    </span>
+                  </span>
+                </h1>
 
-              {/* Primary & Secondary CTAs */}
-              <div
-                data-animate="hero-ctas"
-                className="absolute left-[2.81%] top-[73.4%] flex items-center gap-[calc(2.15*var(--u))] pointer-events-auto"
-              >
-                <button
-                  type="button"
-                  onClick={handleQuoteClick}
-                  className={`group px-[calc(1.55*var(--u))] h-[calc(3.53*var(--u))] rounded-full text-[#F3EDE6] transition-colors duration-200 inline-flex items-center justify-center gap-[calc(0.5*var(--u))] text-[calc(1.0*var(--u))] font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
-                    talkActive
-                      ? 'bg-[#DD5036]'
-                      : 'bg-[#141414] hover:bg-[#DD5036]'
-                  }`}
+                <p
+                  data-animate="support-copy"
+                  className="absolute left-[2.81%] top-[61.6%] w-[calc(37.5*var(--u))] text-[calc(1.28*var(--u))] font-normal leading-[1.38] tracking-[-0.01em] text-[#171717]/90"
                 >
-                  <span>Get a Free Quote</span>
-                  <ArrowUpRight className="w-[calc(1.08*var(--u))] h-[calc(1.08*var(--u))] stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </button>
+                  <strong className="font-semibold text-[#141414]">More reach. More leads. More growth.</strong>{' '}
+                  We help businesses generate qualified enquiries through connected digital, email, and social marketing.
+                </p>
 
-                <button
-                  type="button"
-                  onClick={() => handleOpenCall('Hero Discovery Call')}
-                  className="group inline-flex items-center gap-[calc(0.45*var(--u))] pb-[calc(0.24*var(--u))] border-b border-[#171717] text-[calc(1.03*var(--u))] font-medium text-[#171717] hover:text-[#DD5036] hover:border-[#DD5036] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
+                <div
+                  data-animate="hero-ctas"
+                  className="absolute left-[2.81%] top-[73.4%] flex items-center gap-[calc(2.15*var(--u))] pointer-events-auto"
                 >
-                  <Calendar className="w-[calc(0.95*var(--u))] h-[calc(0.95*var(--u))] stroke-[2]" />
-                  <span>Book a Call</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleQuoteClick}
+                    className={`group px-[calc(1.55*var(--u))] h-[calc(3.53*var(--u))] rounded-full text-[#F3EDE6] transition-colors duration-200 inline-flex items-center justify-center gap-[calc(0.5*var(--u))] text-[calc(1.0*var(--u))] font-medium whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717] ${
+                      talkActive ? 'bg-[#DD5036]' : 'bg-[#141414] hover:bg-[#DD5036]'
+                    }`}
+                  >
+                    <span>Get a Free Quote</span>
+                    <ArrowUpRight className="w-[calc(1.08*var(--u))] h-[calc(1.08*var(--u))] stroke-[2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenCall('Hero Discovery Call')}
+                    className="group inline-flex items-center gap-[calc(0.45*var(--u))] pb-[calc(0.24*var(--u))] border-b border-[#171717] text-[calc(1.03*var(--u))] font-medium text-[#171717] hover:text-[#DD5036] hover:border-[#DD5036] transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#171717]"
+                  >
+                    <Calendar className="w-[calc(0.95*var(--u))] h-[calc(0.95*var(--u))] stroke-[2]" />
+                    <span>Book a Call</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="absolute left-0 right-0 top-[92.1%] z-40">
+                <ServiceStrip
+                  activeServiceId={activeServiceId}
+                  onSelectService={handleSelectService}
+                  onScrollExplore={handleScrollExplore}
+                />
               </div>
             </div>
 
-            {/* Bottom 3-Core Service Strip */}
-            <div className="absolute left-0 right-0 top-[92.1%] z-40">
+            {/* Tablet & Mobile Clean Single-Column Layout (< lg) */}
+            <div
+              data-animate="mobile-hero"
+              className={`lg:hidden flex flex-col flex-1 justify-between ${
+                heroRevealReady ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
+              <div>
+                <Navbar
+                  variant="light"
+                  activeNav={activeNav}
+                  activeServiceId={activeServiceId}
+                  currentRoute={currentRoute}
+                  onSelectNav={handleNavSelect}
+                  onSelectService={handleSelectService}
+                  onNavigateRoute={navigateToRoute}
+                  onQuoteClick={handleQuoteClick}
+                  onOpenPricing={() => setPricingDrawerOpen(true)}
+                />
+
+                <div className="px-5 sm:px-8 pt-8 sm:pt-10 pb-2">
+                  <div className="flex items-center gap-3 mb-5">
+                    <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#171717]">
+                      CREATIVE DIGITAL GROWTH AGENCY · WORLDWIDE
+                    </span>
+                    <span aria-hidden="true" className="w-12 sm:w-24 h-[1px] bg-[#171717]/30 shrink-0" />
+                  </div>
+
+                  <h1 className="text-[clamp(2.5rem,10.5vw,4.5rem)] font-extrabold leading-[1.01] tracking-[-0.04em] text-[#141414]">
+                    Good businesses
+                    <br />
+                    deserve
+                    <br />
+                    <em className="italic text-[#DD5036] pr-1.5">great</em> marketing.
+                  </h1>
+
+                  <p className="mt-5 text-base sm:text-xl leading-[1.42] tracking-[-0.01em] text-[#171717]/90 max-w-xl">
+                    <strong className="font-semibold text-[#141414]">More reach. More leads. More growth.</strong>{' '}
+                    We help businesses generate qualified enquiries through connected digital, email, and social marketing.
+                  </p>
+
+                  <div className="mt-7 flex flex-wrap items-center gap-5 sm:gap-7">
+                    <button
+                      type="button"
+                      onClick={handleQuoteClick}
+                      className={`group px-6 py-3.5 rounded-full text-[#F3EDE6] transition-colors duration-200 inline-flex items-center gap-2 text-sm sm:text-base font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                        talkActive ? 'bg-[#DD5036]' : 'bg-[#141414] hover:bg-[#DD5036]'
+                      }`}
+                    >
+                      <span>Get a Free Quote</span>
+                      <ArrowUpRight className="w-4 h-4 stroke-[2]" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCall('Mobile Hero Discovery Call')}
+                      className="group inline-flex items-center gap-1.5 pb-1 border-b border-[#171717] text-sm sm:text-base font-medium text-[#171717] hover:text-[#DD5036] hover:border-[#DD5036] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Calendar className="w-4 h-4 stroke-[2]" />
+                      <span>Book a Call</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="px-4 sm:px-8 pt-2">
+                  <MobileCollageStage
+                    highlightedCard={highlightedCard}
+                    onCardClick={handleCardClick}
+                  />
+                </div>
+              </div>
+
               <ServiceStrip
                 activeServiceId={activeServiceId}
                 onSelectService={handleSelectService}
                 onScrollExplore={handleScrollExplore}
               />
             </div>
-          </div>
+          </section>
 
-          {/* Tablet & Mobile Clean Single-Column Layout (< lg) */}
-          <div
-            data-animate="mobile-hero"
-            className={`lg:hidden flex flex-col flex-1 justify-between ${
-              heroRevealReady ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <div>
-              <Navbar
-                activeNav={activeNav}
-                activeServiceId={activeServiceId}
-                onSelectNav={handleNavSelect}
-                onSelectService={handleSelectService}
-                onQuoteClick={handleQuoteClick}
-                onOpenPricing={() => setPricingDrawerOpen(true)}
-              />
+          {/* SECTION 02: WHAT WE DO */}
+          <WhatWeDoSection
+            onSelectServiceCard={(service) => setSelectedCoreService(service)}
+            onExploreAllServices={() => setAllServicesDrawerOpen(true)}
+            onOpenPricing={() => setPricingDrawerOpen(true)}
+          />
+        </div>
 
-              <div className="px-5 sm:px-8 pt-8 sm:pt-10 pb-2">
-                <div className="flex items-center gap-3 mb-5">
-                  <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#171717]">
-                    CREATIVE DIGITAL GROWTH AGENCY · US &amp; GULF
-                  </span>
-                  <span aria-hidden="true" className="w-12 sm:w-24 h-[1px] bg-[#171717]/30 shrink-0" />
-                </div>
-
-                <h1 className="text-[clamp(2.5rem,10.5vw,4.5rem)] font-extrabold leading-[1.01] tracking-[-0.04em] text-[#141414]">
-                  Good businesses
-                  <br />
-                  deserve
-                  <br />
-                  <em className="italic text-[#DD5036] pr-1.5">great</em> marketing.
-                </h1>
-
-                <p className="mt-5 text-base sm:text-xl leading-[1.42] tracking-[-0.01em] text-[#171717]/90 max-w-xl">
-                  <strong className="font-semibold text-[#141414]">More reach. More leads. More growth.</strong>{' '}
-                  We help businesses generate qualified enquiries through connected digital, email, and social marketing.
-                </p>
-
-                <div className="mt-7 flex flex-wrap items-center gap-5 sm:gap-7">
-                  <button
-                    type="button"
-                    onClick={handleQuoteClick}
-                    className={`group px-6 py-3.5 rounded-full text-[#F3EDE6] transition-colors duration-200 inline-flex items-center gap-2 text-sm sm:text-base font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                      talkActive ? 'bg-[#DD5036]' : 'bg-[#141414] hover:bg-[#DD5036]'
-                    }`}
-                  >
-                    <span>Get a Free Quote</span>
-                    <ArrowUpRight className="w-4 h-4 stroke-[2]" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleOpenCall('Mobile Hero Discovery Call')}
-                    className="group inline-flex items-center gap-1.5 pb-1 border-b border-[#171717] text-sm sm:text-base font-medium text-[#171717] hover:text-[#DD5036] hover:border-[#DD5036] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Calendar className="w-4 h-4 stroke-[2]" />
-                    <span>Book a Call</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="px-4 sm:px-8 pt-2">
-                <MobileCollageStage
-                  highlightedCard={highlightedCard}
-                  onCardClick={handleCardClick}
-                />
-              </div>
-            </div>
-
-            <ServiceStrip
-              activeServiceId={activeServiceId}
-              onSelectService={handleSelectService}
-              onScrollExplore={handleScrollExplore}
-            />
-          </div>
-        </section>
-
-        {/* SECTION 02: WHAT WE DO */}
-        <WhatWeDoSection
-          onSelectServiceCard={(service) => setSelectedCoreService(service)}
-          onExploreAllServices={() => setAllServicesDrawerOpen(true)}
+        {/* SECTION 02B: WHO WE HELP & TARGET MARKETS (Global Delivery) */}
+        <WhoWeHelpSection
+          onBookCall={(ctx) => handleOpenCall(ctx || 'Who We Help Inquiry')}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx || 'Who We Help Scope', 'quote')}
           onOpenPricing={() => setPricingDrawerOpen(true)}
         />
-      </div>
 
-      {/* SECTION 02B: WHO WE HELP & TARGET MARKETS (US & Gulf Region) */}
-      <WhoWeHelpSection
-        onBookCall={(ctx) => handleOpenCall(ctx || 'Who We Help Inquiry')}
-        onOpenQuote={(ctx) => handleOpenQuote(ctx || 'Who We Help Scope', 'quote')}
-        onOpenPricing={() => setPricingDrawerOpen(true)}
-      />
+        {/* SECTION 03: OUR PROCESS + READY TO GROW TRANSITION */}
+        <ProcessSection
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+          onBookCall={(ctx) => handleOpenCall(ctx)}
+          onStepSelect={(step) => handleOpenQuote(`${step.title} (${step.tag})`, 'quote')}
+          onScrollNext={() => scrollToSection('about')}
+        />
 
-      {/* SECTION 03: OUR PROCESS + READY TO GROW TRANSITION */}
-      <ProcessSection
-        onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
-        onBookCall={(ctx) => handleOpenCall(ctx)}
-        onStepSelect={(step) => handleOpenQuote(`${step.title} (${step.tag})`, 'quote')}
-        onScrollNext={() => scrollToSection('about')}
-      />
+        {/* SECTION 04: WHY HADICPA NETWORK + THE HADICPA ADVANTAGE */}
+        <ConnectedGrowthSection
+          onSeeServices={() => setAllServicesDrawerOpen(true)}
+          onOpenQuote={(svc) => handleOpenQuote(svc, 'quote')}
+        />
 
-      {/* SECTION 04: WHY HADICPA NETWORK + THE HADICPA ADVANTAGE */}
-      <ConnectedGrowthSection
-        onSeeServices={() => setAllServicesDrawerOpen(true)}
-        onOpenQuote={(svc) => handleOpenQuote(svc, 'quote')}
-      />
+        {/* SECTION 05: SELECTED WORK */}
+        <SelectedWorkSection
+          onSelectProject={(project) => setSelectedProject(project)}
+          onViewAllProjects={() => navigateToRoute('/work')}
+        />
 
-      {/* SECTION 05: SELECTED WORK (Existing placeholders preserved) */}
-      <SelectedWorkSection
-        onSelectProject={(project) => setSelectedProject(project)}
-        onViewAllProjects={() => setAllProjectsDrawerOpen(true)}
-      />
+        {/* SECTION 06: CLIENT TESTIMONIALS + MARKETING TOOLS MARQUEE */}
+        <TestimonialsSection
+          onViewMoreReviews={() => setReviewsDrawerOpen(true)}
+        />
 
-      {/* SECTION 06: CLIENT TESTIMONIALS + LOGOS (Existing placeholders preserved) */}
-      <TestimonialsSection
-        onViewMoreReviews={() => setReviewsDrawerOpen(true)}
-      />
+        {/* SECTIONS 07 & 08: FAQ + CTA */}
+        <FaqAndCtaSection
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+          onBookCall={(ctx) => handleOpenCall(ctx)}
+        />
+      </>
+    );
+  };
 
-      {/* SECTIONS 07 & 08: PRD FAQ + CTA */}
-      <FaqAndCtaSection
-        onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
-        onBookCall={(ctx) => handleOpenCall(ctx)}
-      />
+  return (
+    <main id="top" className="min-h-screen w-full bg-[#F3EDE6] text-[#171717] overflow-x-clip">
+      {introMounted && currentRoute === '/' && (
+        <IntroCurtain
+          onRevealStart={handleIntroRevealStart}
+          onComplete={handleIntroComplete}
+        />
+      )}
 
-      {/* SECTION 09: EDITORIAL LLC FOOTER */}
-      <FooterSection
-        onNavigateSection={(sectionId) => {
-          if (sectionId === 'top') setActiveNav('home');
-          scrollToSection(sectionId);
-        }}
-        onSelectService={(serviceLabel) => handleOpenQuote(serviceLabel, 'quote')}
-        onOpenPricing={() => setPricingDrawerOpen(true)}
-        onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
-        onBookCall={(ctx) => handleOpenCall(ctx)}
-        onOpenLegal={(type) => setLegalModalType(type)}
-      />
+      {renderPageContent()}
 
-      {/* PERSISTENT FLOATING WHATSAPP (+92 326 6610009) */}
-      <FloatingWhatsApp isHidden={isOverlayOpen} />
+      {/* SECTION 09: GLOBAL FOOTER ACROSS ALL PUBLIC PAGES */}
+      {currentRoute !== '/admin' && (
+        <FooterSection
+          onNavigateSection={(sectionId) => {
+            if (sectionId === 'top') {
+              setActiveNav('home');
+              scrollToSection('top');
+              return;
+            }
+            if (currentRoute !== '/') {
+              navigateToRoute('/', sectionId);
+              return;
+            }
+            scrollToSection(sectionId);
+          }}
+          onNavigateRoute={navigateToRoute}
+          onSelectService={(serviceLabel) => handleOpenQuote(serviceLabel, 'quote')}
+          onOpenPricing={() => navigateToRoute('/pricing')}
+          onOpenQuote={(ctx) => handleOpenQuote(ctx, 'quote')}
+          onBookCall={(ctx) => handleOpenCall(ctx)}
+          onOpenLegal={(type) => navigateToRoute(type === 'privacy' ? '/privacy-policy' : '/terms')}
+        />
+      )}
+
+      {/* PERSISTENT FLOATING WHATSAPP (+92 326 6610009) ON PUBLIC PAGES */}
+      <FloatingWhatsApp isHidden={isOverlayOpen || currentRoute === '/admin'} />
 
       {/* INTERACTIVE DRAWERS & MODALS */}
       <QuoteModal
@@ -661,7 +893,7 @@ export default function App() {
         }}
         onOpenLegal={(type) => {
           setQuoteModalOpen(false);
-          setLegalModalType(type);
+          navigateToRoute(type === 'privacy' ? '/privacy-policy' : '/terms');
         }}
       />
 
@@ -695,7 +927,7 @@ export default function App() {
         onSelectService={(svc) => setSelectedCoreService(svc)}
         onOpenQuote={(svc) => handleOpenQuote(svc, 'quote')}
         onBookCall={(svc) => handleOpenCall(svc)}
-        onOpenPricing={() => setPricingDrawerOpen(true)}
+        onOpenPricing={() => navigateToRoute('/pricing')}
         onClose={() => {
           setSelectedCoreService(null);
           setAllServicesDrawerOpen(false);

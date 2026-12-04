@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Star } from 'lucide-react';
-import s06Woman from '../assets/extracted/sections/s06-woman.webp';
+const s06Woman = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s06-woman.webp';
 import { TESTIMONIALS, type TestimonialItem } from '../data/landingData';
 import {
-  ClientLogoStrip,
   CurvedWaveEdge,
+  MarketingToolsMarquee,
   VermilionScribble,
 } from './EditorialDecor';
 
@@ -349,9 +349,9 @@ export function TestimonialsSection({
             </div>
           </div>
 
-          {/* Client Brand Logo Strip */}
+          {/* Continuous Left-Scrolling Digital, Email & Social Tools Strip */}
           <div data-s06-logos className="mt-4 lg:mt-0 pt-6 border-t border-white/10">
-            <ClientLogoStrip />
+            <MarketingToolsMarquee />
           </div>
         </div>
 

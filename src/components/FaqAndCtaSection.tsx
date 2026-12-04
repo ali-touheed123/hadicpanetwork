@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, Calendar, Minus, Plus } from 'lucide-react';
-import s07QuestionMark from '../assets/extracted/sections/s07-question-mark.webp';
-import s07Woman from '../assets/extracted/sections/s07-woman.webp';
+const s07QuestionMark = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s07-question-mark.webp';
+const s07Woman = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s07-woman.webp';
 import { AGENCY_META, FAQ_ITEMS, type FaqTopic } from '../data/landingData';
 import { DarkBurstTicks, VermilionScribble } from './EditorialDecor';
 

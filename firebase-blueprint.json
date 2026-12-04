@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "Inbound quote request, discovery call booking, or newsletter subscriber submitted from the public Hadicpa Network site.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["quote", "call", "newsletter"],
+          "description": "Intake channel type"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "company": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "website": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "services": {
+          "type": "array",
+          "description": "Selected marketing disciplines (max 10)"
+        },
+        "preferredDay": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "preferredSlot": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "budget": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "region": {
+          "type": "string",
+          "enum": ["North America", "Latin America", "UK & Europe", "Gulf & MENA", "Asia-Pacific", "Africa", "Global"],
+          "description": "Target geographic macro-region"
+        },
+        "country": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Selected client country name"
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8,
+          "description": "ISO 3166-1 alpha-2 country code"
+        },
+        "lat": {
+          "type": "number",
+          "description": "Geographic latitude (-90 to 90)"
+        },
+        "lng": {
+          "type": "number",
+          "description": "Geographic longitude (-180 to 180)"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "internalNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "sourcePage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "context": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "qualified", "proposal_sent", "booked", "won", "archived"],
+          "description": "Sales pipeline stage"
+        },
+        "estimatedValue": {
+          "type": "number",
+          "description": "Estimated monthly retainer value in USD"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["type", "email", "status", "sourcePage", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Active client campaign and monthly deliverable tracker inside the Hadicpa Network Admin Console.",
+      "type": "object",
+      "properties": {
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["Paid Media", "Email Retention", "Social Creative", "Full-Funnel Digital"]
+        },
+        "region": {
+          "type": "string",
+          "enum": ["North America", "Latin America", "UK & Europe", "Gulf & MENA", "Asia-Pacific", "Africa", "Global"]
+        },
+        "country": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 8
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "progress": {
+          "type": "number"
+        },
+        "deliverablesCompleted": {
+          "type": "number"
+        },
+        "deliverablesTotal": {
+          "type": "number"
+        },
+        "adSpendBilling": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "monthlyRetainer": {
+          "type": "number"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["onboarding", "active", "paused", "completed"]
+        },
+        "nextMilestone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "leadId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "clientName",
+        "contactEmail",
+        "channel",
+        "region",
+        "progress",
+        "deliverablesCompleted",
+        "deliverablesTotal",
+        "adSpendBilling",
+        "monthlyRetainer",
+        "ownerName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin operator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "manager"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Workspace scheduling slots and Teams meeting defaults.",
+      "type": "object",
+      "properties": {
+        "teamsInviteUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "defaultTimezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "blockedSlots": {
+          "type": "array",
+          "description": "Blocked discovery call slots (max 30)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["teamsInviteUrl", "defaultTimezone", "blockedSlots", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Publicly creatable lead intake records; strictly readable, listable, updatable, and deletable by verified admins only."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Active agency client campaigns managed exclusively by verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin directory keyed by Auth UID for role verification."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "Workspace configuration and blocked discovery call slots, restricted to verified admins."
+    }
+  }
+}

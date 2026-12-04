@@ -149,7 +149,7 @@ export function WhoWeHelpSection({
                   data-s02b-eyebrow-text
                   className="text-[11px] sm:text-[12px] font-semibold tracking-[0.2em] uppercase text-[#DD5036] whitespace-nowrap tabular-nums"
                 >
-                  WHO WE HELP &nbsp;/&nbsp; US &amp; GULF
+                  WHO WE HELP &nbsp;/&nbsp; WORLDWIDE
                 </span>
                 <span
                   data-s02b-eyebrow-rule
@@ -275,7 +275,7 @@ export function WhoWeHelpSection({
               >
                 <div className="flex items-center gap-2 text-[#F3EDE6] font-medium">
                   <Globe2 className="w-3.5 h-3.5 text-[#DD5036] shrink-0" />
-                  <span>Serving Businesses Across the {AGENCY_META.regions}</span>
+                  <span>{AGENCY_META.regions}</span>
                 </div>
                 <div className="text-[#EAE3DB]/55 pl-5.5">
                   {AGENCY_META.workingHours} · {AGENCY_META.replyWindow}
@@ -432,7 +432,7 @@ export function WhoWeHelpSection({
                           </ul>
 
                           <p className="mt-4 pt-3 border-t border-white/8 text-[12px] text-[#EAE3DB]/60">
-                            {item.usGulfAngle}
+                            {item.globalAngle}
                           </p>
 
                           <div className="mt-5 flex flex-wrap items-center gap-4">

@@ -1,14 +1,26 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUp, ArrowUpRight, CheckCircle2, Mail, MessageCircle } from 'lucide-react';
-import s09GrowBigger from '../assets/extracted/sections/s09-grow-bigger.webp';
+import {
+  ArrowUp,
+  ArrowUpRight,
+  CheckCircle2,
+  Mail,
+  MapPin,
+  MessageCircle,
+  MessageSquare,
+  Phone,
+} from 'lucide-react';
+const s09GrowBigger = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s09-grow-bigger.webp';
 import { AGENCY_META } from '../data/landingData';
+import { submitLead } from '../lib/leadCapture';
+import { serviceTitleToRoute, type AppRoute } from '../lib/routing';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface FooterSectionProps {
   onNavigateSection: (sectionId: string) => void;
+  onNavigateRoute?: (route: AppRoute) => void;
   onSelectService: (serviceLabel: string) => void;
   onOpenPricing: () => void;
   onOpenQuote: (context?: string) => void;
@@ -20,6 +32,7 @@ const FOOTER_BRAND_LETTERS = ['H', 'A', 'D', 'I', 'C', 'P', 'A'];
 
 export function FooterSection({
   onNavigateSection,
+  onNavigateRoute,
   onSelectService,
   onOpenPricing,
   onOpenQuote,
@@ -148,7 +161,9 @@ export function FooterSection({
     return () => ctx.revert();
   }, []);
 
-  const handleSubscribe = (e: FormEvent) => {
+  const [isSubscribing, setIsSubscribing] = useState(false);
+
+  const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
@@ -157,20 +172,34 @@ export function FooterSection({
       setMessage('Please enter a valid email address.');
       return;
     }
-    setStatus('success');
-    setMessage(`Subscribed ${trimmed} to Hadicpa insights.`);
-    setEmail('');
+    setIsSubscribing(true);
+    try {
+      await submitLead({
+        type: 'newsletter',
+        email: trimmed,
+        sourcePage: typeof window !== 'undefined' ? window.location.pathname : '/',
+        context: 'Footer Newsletter',
+      });
+      setStatus('success');
+      setMessage(`Subscribed ${trimmed} to Hadicpa insights.`);
+      setEmail('');
+    } catch {
+      setStatus('error');
+      setMessage('Could not subscribe right now. Please try again shortly.');
+    } finally {
+      setIsSubscribing(false);
+    }
   };
 
-  const quickLinks = [
-    { label: 'Home', target: 'top' },
-    { label: 'Services', target: 'services' },
-    { label: 'Pricing', target: 'pricing-drawer' },
-    { label: 'Our Work', target: 'work' },
-    { label: 'About', target: 'about' },
+  const quickLinks: { label: string; route?: AppRoute; target: string }[] = [
+    { label: 'Home', route: '/', target: 'top' },
+    { label: 'Services', route: '/services/digital-marketing', target: 'services' },
+    { label: 'Pricing', route: '/pricing', target: 'pricing-drawer' },
+    { label: 'Our Work', route: '/work', target: 'work' },
+    { label: 'About', route: '/about', target: 'about' },
     { label: 'FAQ', target: 'faq' },
     { label: 'Book a Call', target: 'book-call' },
-    { label: 'Contact', target: 'contact-modal' },
+    { label: 'Contact', route: '/contact', target: 'contact-modal' },
   ];
 
   const footerServices = [
@@ -201,7 +230,7 @@ export function FooterSection({
               </span>
               <span aria-hidden="true" className="w-12 h-[1px] bg-white/25 shrink-0" />
               <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#EAE3DB]/65 whitespace-nowrap">
-                US &amp; GULF
+                WORLDWIDE
               </span>
             </div>
 
@@ -211,7 +240,7 @@ export function FooterSection({
             </p>
 
             <p className="mt-3 text-[13.5px] sm:text-[14.5px] leading-[1.55] text-[#EAE3DB]/75 max-w-[40ch]">
-              Serving the {AGENCY_META.regions}. Subscribe for practical marketing notes, or message our team directly.
+              Headquartered in Denver, CO · Serving ambitious brands worldwide. Subscribe for practical marketing notes, or message our team directly.
             </p>
 
             {/* Newsletter Pill Form */}
@@ -234,9 +263,10 @@ export function FooterSection({
                 />
                 <button
                   type="submit"
-                  className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#DD5036] hover:bg-[#c8432b] text-[#141414] text-[13px] font-semibold transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3EDE6]"
+                  disabled={isSubscribing}
+                  className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#DD5036] hover:bg-[#c8432b] disabled:opacity-60 text-[#141414] text-[13px] font-semibold transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3EDE6]"
                 >
-                  <span>Subscribe</span>
+                  <span>{isSubscribing ? 'Saving...' : 'Subscribe'}</span>
                   <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.2] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </button>
               </div>
@@ -269,10 +299,24 @@ export function FooterSection({
                   <button
                     type="button"
                     onClick={() => {
+                      if (item.target === 'book-call') {
+                        onBookCall('Discovery Call');
+                        return;
+                      }
+                      if (item.route && onNavigateRoute) {
+                        if (item.route === '/') {
+                          if (window.location.pathname === '/') {
+                            onNavigateSection('top');
+                          } else {
+                            onNavigateRoute('/');
+                          }
+                        } else {
+                          onNavigateRoute(item.route);
+                        }
+                        return;
+                      }
                       if (item.target === 'contact-modal') {
                         onOpenQuote('Contact Inquiry');
-                      } else if (item.target === 'book-call') {
-                        onBookCall('Discovery Call');
                       } else if (item.target === 'pricing-drawer') {
                         onOpenPricing();
                       } else {
@@ -296,29 +340,64 @@ export function FooterSection({
             <ul className="mt-4 flex flex-col gap-2">
               {footerServices.map((service) => (
                 <li key={service}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectService(service)}
-                    className="text-[13.5px] text-[#EAE3DB]/85 hover:text-[#DD5036] transition-colors cursor-pointer text-left"
+                  <a
+                    href={serviceTitleToRoute(service)}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (onNavigateRoute) {
+                        onNavigateRoute(serviceTitleToRoute(service));
+                      } else {
+                        onSelectService(service);
+                      }
+                    }}
+                    className="text-[13.5px] text-[#EAE3DB]/85 hover:text-[#DD5036] transition-colors cursor-pointer text-left inline-block"
                   >
                     {service}
-                  </button>
+                  </a>
                 </li>
               ))}
             </ul>
 
-            <div className="mt-5 pt-4 border-t border-white/12 flex flex-col gap-1.5 text-[12.5px] text-[#EAE3DB]/75">
+            <div className="mt-5 pt-4 border-t border-white/12 flex flex-col gap-2 text-[12.5px] text-[#EAE3DB]/78">
+              <a
+                href={AGENCY_META.phoneHref}
+                className="inline-flex items-center gap-2 text-[#F3EDE6] font-semibold hover:text-[#DD5036] transition-colors w-fit tabular-nums"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#DD5036] shrink-0" />
+                <span>Tel (US): {AGENCY_META.phoneDisplay}</span>
+              </a>
               <a
                 href={AGENCY_META.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-[#F3EDE6] font-semibold hover:text-[#DD5036] transition-colors w-fit"
+                className="inline-flex items-center gap-2 text-[#F3EDE6] font-semibold hover:text-[#DD5036] transition-colors w-fit tabular-nums"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-[#DD5036]" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#DD5036] shrink-0" />
                 <span>WhatsApp: {AGENCY_META.whatsappDisplay}</span>
               </a>
-              <div>Hours: {AGENCY_META.workingHours}</div>
-              <div>{AGENCY_META.replyWindow}</div>
+              <a
+                href={AGENCY_META.emailHref}
+                className="inline-flex items-center gap-2 text-[#EAE3DB]/90 hover:text-[#DD5036] transition-colors w-fit break-all"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#DD5036] shrink-0" />
+                <span>{AGENCY_META.email}</span>
+              </a>
+              <a
+                href={AGENCY_META.teamsHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-[#EAE3DB]/90 hover:text-[#DD5036] transition-colors w-fit"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[#DD5036] shrink-0" />
+                <span>Teams: {AGENCY_META.teamsId}</span>
+              </a>
+              <div className="inline-flex items-start gap-2 text-[#EAE3DB]/72 pt-1">
+                <MapPin className="w-3.5 h-3.5 text-[#DD5036] shrink-0 mt-0.5" />
+                <span>{AGENCY_META.address}</span>
+              </div>
+              <div className="text-[#EAE3DB]/60 pt-0.5">
+                {AGENCY_META.workingHours} · {AGENCY_META.replyWindow}
+              </div>
             </div>
           </div>
 
@@ -448,23 +527,54 @@ export function FooterSection({
 
         {/* Bottom Legal Bar */}
         <div className="mt-8 pt-5 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-[#EAE3DB]/70">
-          <p>&copy; {AGENCY_META.copyrightYear} {AGENCY_META.legalName}. All rights reserved. · {AGENCY_META.regions}</p>
+          <p className="text-center sm:text-left">
+            &copy; {AGENCY_META.copyrightYear} {AGENCY_META.legalName} · {AGENCY_META.address}
+          </p>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onOpenLegal('privacy')}
+            <a
+              href="/privacy-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigateRoute) {
+                  onNavigateRoute('/privacy-policy');
+                } else {
+                  onOpenLegal('privacy');
+                }
+              }}
               className="hover:text-[#F3EDE6] transition-colors cursor-pointer"
             >
               Privacy Policy
-            </button>
+            </a>
             <span aria-hidden="true">|</span>
-            <button
-              type="button"
-              onClick={() => onOpenLegal('terms')}
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigateRoute) {
+                  onNavigateRoute('/terms');
+                } else {
+                  onOpenLegal('terms');
+                }
+              }}
               className="hover:text-[#F3EDE6] transition-colors cursor-pointer"
             >
               Terms &amp; Conditions
-            </button>
+            </a>
+            <span aria-hidden="true">|</span>
+            <a
+              href="/admin"
+              onClick={(e) => {
+                e.preventDefault();
+                if (onNavigateRoute) {
+                  onNavigateRoute('/admin');
+                } else {
+                  window.location.assign('/admin');
+                }
+              }}
+              className="hover:text-[#DD5036] transition-colors cursor-pointer"
+            >
+              Admin
+            </a>
           </div>
         </div>
       </div>

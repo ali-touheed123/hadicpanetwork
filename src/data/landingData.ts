@@ -1,32 +1,62 @@
-import s02Digital from '../assets/extracted/sections/s02-digital.webp';
-import s02Email from '../assets/extracted/sections/s02-email.webp';
-import s02Social from '../assets/extracted/sections/s02-social.webp';
-import s03HeroLaptop from '../assets/extracted/sections/s03-hero-laptop.webp';
-import s03Step1 from '../assets/extracted/sections/s03-step1-discuss.webp';
-import s03Step2 from '../assets/extracted/sections/s03-step2-plan.webp';
-import s03Step3 from '../assets/extracted/sections/s03-step3-execute.webp';
-import s03Step4 from '../assets/extracted/sections/s03-step4-optimize.webp';
-import s04Digital from '../assets/extracted/sections/s04-digital.webp';
-import s04Email from '../assets/extracted/sections/s04-email.webp';
-import s04Social from '../assets/extracted/sections/s04-social.webp';
-import s05Work1 from '../assets/extracted/sections/s05-work-1-brand.webp';
-import s05Work2 from '../assets/extracted/sections/s05-work-2-ecommerce.webp';
-import s05Work3 from '../assets/extracted/sections/s05-work-3-social.webp';
-import s05Work4 from '../assets/extracted/sections/s05-work-4-digital.webp';
-import s05Work5 from '../assets/extracted/sections/s05-work-5-email.webp';
+const s02Digital = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s02-digital.webp';
+const s02Email = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s02-email.webp';
+const s02Social = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s02-social.webp';
+const s03HeroLaptop = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s03-hero-laptop.webp';
+const s03Step1 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s03-step1-discuss.webp';
+const s03Step2 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s03-step2-plan.webp';
+const s03Step3 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s03-step3-execute.webp';
+const s03Step4 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s03-step4-optimize.webp';
+const s04Digital = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s04-digital.webp';
+const s04Email = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s04-email.webp';
+const s04Social = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s04-social.webp';
+const s05Work1 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s05-work-1-brand.webp';
+const s05Work2 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s05-work-2-ecommerce.webp';
+const s05Work3 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s05-work-3-social.webp';
+const s05Work4 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s05-work-4-digital.webp';
+const s05Work5 = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s05-work-5-email.webp';
 
 export const AGENCY_META = {
   legalName: 'Hadicpa Network LLC',
   brandName: 'Hadicpa Network',
   tagline: 'More reach. More leads. More growth.',
+  phoneDisplay: '+1 747-345-8905',
+  phoneHref: 'tel:+17473458905',
+  email: 'haiderhai@hadicpanetwork.com',
+  emailHref: 'mailto:haiderhai@hadicpanetwork.com',
+  teamsId: 'haider-hadi511',
+  teamsHref: 'https://teams.live.com/l/invite/FEAEbvvPQfCxAfFQA?v=g1',
+  address: '1500 N GRANT STE 5328 DENVER CO 80203 US',
   whatsappDisplay: '+92 326 6610009',
   whatsappHref:
     'https://wa.me/923266610009?text=Hi%20Hadicpa%20Network%2C%20I%27d%20like%20to%20discuss%20growing%20my%20business.',
   workingHours: 'Monday to Friday · 10:00–18:00',
   replyWindow: 'Reply within 1 working day',
-  regions: 'United States & Gulf Region',
+  regions: 'Denver HQ · Serving Brands Worldwide',
   copyrightYear: '2026',
 } as const;
+
+export interface MarketingToolItem {
+  name: string;
+  channel: 'Digital' | 'Email' | 'Social';
+}
+
+export const MARKETING_TOOLS: MarketingToolItem[] = [
+  { name: 'Google Ads', channel: 'Digital' },
+  { name: 'Google Analytics 4', channel: 'Digital' },
+  { name: 'Search Console', channel: 'Digital' },
+  { name: 'Tag Manager', channel: 'Digital' },
+  { name: 'SEMrush', channel: 'Digital' },
+  { name: 'Klaviyo', channel: 'Email' },
+  { name: 'Mailchimp', channel: 'Email' },
+  { name: 'HubSpot', channel: 'Email' },
+  { name: 'Brevo', channel: 'Email' },
+  { name: 'ActiveCampaign', channel: 'Email' },
+  { name: 'Meta Business Suite', channel: 'Social' },
+  { name: 'TikTok Ads', channel: 'Social' },
+  { name: 'LinkedIn Ads', channel: 'Social' },
+  { name: 'YouTube Studio', channel: 'Social' },
+  { name: 'Buffer', channel: 'Social' },
+];
 
 export interface CoreServiceCard {
   id: string;
@@ -118,7 +148,7 @@ export interface WhoWeHelpGroup {
   channels: string;
   leadChannels: CoreChannelName[];
   focusPoints: string[];
-  usGulfAngle: string;
+  globalAngle: string;
 }
 
 export const WHO_WE_HELP_GROUPS: WhoWeHelpGroup[] = [
@@ -135,7 +165,7 @@ export const WHO_WE_HELP_GROUPS: WhoWeHelpGroup[] = [
       'Automated welcome, browse/cart abandonment & VIP repeat-buyer email flows',
       'Product-page CRO & GA4 purchase attribution across every campaign',
     ],
-    usGulfAngle: 'Time-zone matched drop calendars & peak-window ad pacing across US and Gulf storefronts.',
+    globalAngle: 'Time-zone matched drop calendars & multi-currency ad pacing across international storefronts.',
   },
   {
     number: '02',
@@ -150,7 +180,7 @@ export const WHO_WE_HELP_GROUPS: WhoWeHelpGroup[] = [
       'Conversion-focused service landing pages built to turn clicks into booked calls',
       'Behavior-driven educational email sequences that warm up longer sales cycles',
     ],
-    usGulfAngle: 'Region-targeted search intent and executive LinkedIn positioning for US & GCC enterprise buyers.',
+    globalAngle: 'Region-targeted search intent and executive LinkedIn positioning for B2B buyers worldwide.',
   },
   {
     number: '03',
@@ -165,7 +195,7 @@ export const WHO_WE_HELP_GROUPS: WhoWeHelpGroup[] = [
       'Fast WhatsApp, form & callback funnels tracked directly to booked appointments',
       'Consistent local proof on Instagram, Facebook & YouTube to build immediate trust',
     ],
-    usGulfAngle: 'Multi-city campaign segmentation tailored for high-intent local enquiries across US & Gulf hubs.',
+    globalAngle: 'Multi-city and cross-border campaign segmentation built for high-intent local enquiries anywhere.',
   },
   {
     number: '04',
@@ -180,7 +210,7 @@ export const WHO_WE_HELP_GROUPS: WhoWeHelpGroup[] = [
       'Zero agency handoff friction—one dedicated strategist & one weekly rhythm',
       'Consolidated monthly reporting focused strictly on pipeline & enquiry cost',
     ],
-    usGulfAngle: 'Dedicated Monday–Friday (10:00–18:00) support with 1-working-day turnarounds across regions.',
+    globalAngle: 'Headquartered in Denver, CO with cross-timezone scheduling and 1-working-day global replies.',
   },
 ];
 
@@ -239,7 +269,7 @@ export const PRICING_SCOPE_FACTORS = [
   'Whether you activate one core channel or all three connected services',
   'Monthly content output (reels, graphics, newsletters, automation flows)',
   'Paid media complexity, active ad platforms & landing page needs',
-  'Target market coverage across the United States and Gulf region',
+  'Target countries, languages & regional campaign coverage worldwide',
 ] as const;
 
 export interface ProcessStepItem {
@@ -607,9 +637,9 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     number: '06',
     topic: 'timelines',
-    question: 'Which platforms and regions do you support?',
+    question: 'Which platforms and countries do you work with?',
     answer:
-      'We manage campaigns across Instagram, Facebook, LinkedIn, TikTok, YouTube, and Google Search, serving clients across the United States and the Gulf region with replies within one working day (Monday to Friday, 10:00–18:00).',
+      'Headquartered in Denver, CO, we partner with brands worldwide across North America, Europe, the Gulf & MENA, Asia-Pacific, and Latin America—running Instagram, Facebook, LinkedIn, TikTok, YouTube, and Google campaigns with 1-working-day replies.',
     isExtended: true,
   },
   {
