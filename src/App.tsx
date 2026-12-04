@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { ArrowUpRight, Calendar } from 'lucide-react';
-const arrowVermilion = 'https://cdn.hadicpanetwork.com/assets/extracted/arrow-vermilion.webp';
+const arrowVermilion = 'https://hadicpanetwork.com/media/assets/extracted/arrow-vermilion.webp';
 import { Navbar } from './components/Navbar';
 import {
   DesktopCollageLayers,

@@ -11,7 +11,7 @@ import {
   MessageSquare,
   Phone,
 } from 'lucide-react';
-const cardBrandBuilding = 'https://cdn.hadicpanetwork.com/assets/extracted/card-brand-building.webp';
+const cardBrandBuilding = 'https://hadicpanetwork.com/media/assets/extracted/card-brand-building.webp';
 import { CountryCombobox } from '../components/CountryCombobox';
 import {
   DiscoverySchedulePicker,

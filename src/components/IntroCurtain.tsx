@@ -15,6 +15,10 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
   const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const networkRef = useRef<HTMLSpanElement>(null);
   const revealFiredRef = useRef(false);
+  const onRevealStartRef = useRef(onRevealStart);
+  const onCompleteRef = useRef(onComplete);
+  onRevealStartRef.current = onRevealStart;
+  onCompleteRef.current = onComplete;
 
   useLayoutEffect(() => {
     const curtain = curtainRef.current;
@@ -26,8 +30,8 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
       document.documentElement.classList.remove('intro-pending');
-      onRevealStart();
-      onComplete();
+      onRevealStartRef.current();
+      onCompleteRef.current();
       return;
     }
 
@@ -52,7 +56,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
 
       const tl = gsap.timeline({
         onComplete: () => {
-          onComplete();
+          onCompleteRef.current();
         },
       });
 
@@ -133,7 +137,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
             if (!revealFiredRef.current) {
               revealFiredRef.current = true;
               document.documentElement.classList.remove('intro-pending');
-              onRevealStart();
+              onRevealStartRef.current();
             }
           },
           [],
@@ -151,7 +155,7 @@ export function IntroCurtain({ onRevealStart, onComplete }: IntroCurtainProps) {
     }, curtainRef);
 
     return () => ctx.revert();
-  }, [onComplete, onRevealStart]);
+  }, []);
 
   return (
     <div

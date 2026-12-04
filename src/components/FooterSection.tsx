@@ -11,7 +11,7 @@ import {
   MessageSquare,
   Phone,
 } from 'lucide-react';
-const s09GrowBigger = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s09-grow-bigger.webp';
+const s09GrowBigger = 'https://hadicpanetwork.com/media/assets/extracted/sections/s09-grow-bigger.webp';
 import { AGENCY_META } from '../data/landingData';
 import { submitLead } from '../lib/leadCapture';
 import { serviceTitleToRoute, type AppRoute } from '../lib/routing';
@@ -409,54 +409,13 @@ export function FooterSection({
 
             <div className="mt-4 flex items-center gap-2.5">
               <a
-                href="#contact"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onOpenQuote('Connect via LinkedIn');
-                }}
+                href="https://www.linkedin.com/in/haider-a-b063b8276/"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="Hadicpa Network on LinkedIn"
                 className="w-9 h-9 rounded-full border border-white/55 flex items-center justify-center text-[#F3EDE6] hover:bg-[#DD5036] hover:border-[#DD5036] hover:text-[#141414] transition-colors text-[12px] font-bold"
               >
                 in
-              </a>
-              <a
-                href="#contact"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onOpenQuote('Connect via X');
-                }}
-                aria-label="Hadicpa Network on X"
-                className="w-9 h-9 rounded-full border border-white/55 flex items-center justify-center text-[#F3EDE6] hover:bg-[#DD5036] hover:border-[#DD5036] hover:text-[#141414] transition-colors text-[12px] font-bold"
-              >
-                &#120143;
-              </a>
-              <a
-                href="#contact"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onOpenQuote('Connect via Instagram');
-                }}
-                aria-label="Hadicpa Network on Instagram"
-                className="w-9 h-9 rounded-full border border-white/55 flex items-center justify-center text-[#F3EDE6] hover:bg-[#DD5036] hover:border-[#DD5036] hover:text-[#141414] transition-colors"
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4 stroke-current fill-none" strokeWidth="1.9">
-                  <rect x="3" y="3" width="18" height="18" rx="5" />
-                  <circle cx="12" cy="12" r="4" />
-                  <circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
-                </svg>
-              </a>
-              <a
-                href="#contact"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onOpenQuote('Connect via YouTube');
-                }}
-                aria-label="Hadicpa Network on YouTube"
-                className="w-9 h-9 rounded-full border border-white/55 flex items-center justify-center text-[#F3EDE6] hover:bg-[#DD5036] hover:border-[#DD5036] hover:text-[#141414] transition-colors"
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
-                  <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5A2.7 2.7 0 0 0 2.4 7.2 28.4 28.4 0 0 0 2 12a28.4 28.4 0 0 0 .4 4.8 2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9A28.4 28.4 0 0 0 22 12a28.4 28.4 0 0 0-.4-4.8ZM10 15.1V8.9l5.2 3.1-5.2 3.1Z" />
-                </svg>
               </a>
             </div>
 

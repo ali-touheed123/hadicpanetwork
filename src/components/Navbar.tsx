@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
-const logoHadicpa = 'https://cdn.hadicpanetwork.com/assets/extracted/logo-hadicpa.webp';
+const logoHadicpa = 'https://hadicpanetwork.com/media/assets/extracted/logo-hadicpa.webp';
 import { DIGITAL_DISCIPLINES, NAV_LINKS, SERVICES, type ServiceItem } from '../data/heroContent';
 import { serviceIdToRoute, type AppRoute } from '../lib/routing';
 

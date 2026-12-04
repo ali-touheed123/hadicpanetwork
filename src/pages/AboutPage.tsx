@@ -8,7 +8,7 @@ import {
   MapPin,
   Target,
 } from 'lucide-react';
-const cardTeam = 'https://cdn.hadicpanetwork.com/assets/extracted/card-team.webp';
+const cardTeam = 'https://hadicpanetwork.com/media/assets/extracted/card-team.webp';
 import { SubpageHero } from '../components/SubpageHero';
 import {
   CurvedWaveEdge,

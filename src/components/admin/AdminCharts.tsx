@@ -105,7 +105,7 @@ export function ChannelComparisonBars({
   }, [leads]);
 
   return (
-    <div className="flex flex-col justify-between h-full">
+    <div className="flex flex-col justify-between">
       <div className="flex items-center justify-between gap-4 mb-4">
         <div className="flex items-center gap-4 text-[12px]">
           <span className="inline-flex items-center gap-1.5">

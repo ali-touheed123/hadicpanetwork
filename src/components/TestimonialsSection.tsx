@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Star } from 'lucide-react';
-const s06Woman = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s06-woman.webp';
+const s06Woman = 'https://hadicpanetwork.com/media/assets/extracted/sections/s06-woman.webp';
 import { TESTIMONIALS, type TestimonialItem } from '../data/landingData';
 import {
   CurvedWaveEdge,

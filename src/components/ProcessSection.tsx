@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
-const s03PlanExecuteGrow = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s03-plan-execute-grow.webp';
+const s03PlanExecuteGrow = 'https://hadicpanetwork.com/media/assets/extracted/sections/s03-plan-execute-grow.webp';
 import {
   PROCESS_HEADER_IMAGE,
   PROCESS_STEPS,
@@ -172,10 +172,9 @@ export function ProcessSection({
             scrollTrigger: {
               trigger: nodeEl,
               start: 'top 76%',
-              toggleActions: 'play none none reverse',
+              once: true,
               refreshPriority: 7,
               onEnter: () => setNodeActive(true),
-              onLeaveBack: () => setNodeActive(false),
             },
           });
 

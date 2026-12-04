@@ -1,10 +1,10 @@
-const skylineBackdrop = 'https://cdn.hadicpanetwork.com/assets/extracted/skyline-backdrop-extended.webp';
-const vermilionBacking = 'https://cdn.hadicpanetwork.com/assets/extracted/vermilion-backing.webp';
-const portraitWoman = 'https://cdn.hadicpanetwork.com/assets/extracted/portrait-woman.webp';
-const quoteStrategy = 'https://cdn.hadicpanetwork.com/assets/extracted/quote-strategy.webp';
-const cardSmartphone = 'https://cdn.hadicpanetwork.com/assets/extracted/card-smartphone.webp';
-const cardBrandBuilding = 'https://cdn.hadicpanetwork.com/assets/extracted/card-brand-building.webp';
-const cardTeam = 'https://cdn.hadicpanetwork.com/assets/extracted/card-team.webp';
+const skylineBackdrop = 'https://hadicpanetwork.com/media/assets/extracted/skyline-backdrop-extended.webp';
+const vermilionBacking = 'https://hadicpanetwork.com/media/assets/extracted/vermilion-backing.webp';
+const portraitWoman = 'https://hadicpanetwork.com/media/assets/extracted/portrait-woman.webp';
+const quoteStrategy = 'https://hadicpanetwork.com/media/assets/extracted/quote-strategy.webp';
+const cardSmartphone = 'https://hadicpanetwork.com/media/assets/extracted/card-smartphone.webp';
+const cardBrandBuilding = 'https://hadicpanetwork.com/media/assets/extracted/card-brand-building.webp';
+const cardTeam = 'https://hadicpanetwork.com/media/assets/extracted/card-team.webp';
 
 export type CollageHighlightTarget = 'smartphone' | 'team' | 'building' | 'portrait' | null;
 

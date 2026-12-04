@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { geoContains, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
+import { geoBounds, geoContains, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
@@ -97,6 +97,65 @@ function getMarkerColors(kind: LiveMarkerKind) {
   return { core: '#DD5036', halo: 'rgba(221, 80, 54, 0.28)', label: 'Quote Lead' };
 }
 
+interface CachedAtlasData {
+  countries: FeatureCollection<Geometry, CountryProps>;
+  land: ReturnType<typeof feature>;
+  graticule: ReturnType<typeof geoGraticule10>;
+  dots: LandDot[];
+}
+
+let cachedAtlasData: CachedAtlasData | null = null;
+
+function getAtlasData(): CachedAtlasData {
+  if (cachedAtlasData) return cachedAtlasData;
+
+  const topology = worldAtlas as unknown as Topology<{
+    countries: GeometryCollection<CountryProps>;
+    land: GeometryCollection<Record<string, unknown>>;
+  }>;
+  const countries = feature(topology, topology.objects.countries) as FeatureCollection<
+    Geometry,
+    CountryProps
+  >;
+  const land = feature(topology, topology.objects.land);
+  const graticule = geoGraticule10();
+
+  const countryBounds = countries.features.map((c) => ({
+    feature: c,
+    bounds: geoBounds(c),
+  }));
+
+  // Generate Fibonacci sphere lattice (~9,500 samples -> ~2,750 land dots)
+  const dots: LandDot[] = [];
+  const totalSamples = 9500;
+  const goldenRatio = (1 + Math.sqrt(5)) / 2;
+
+  for (let i = 0; i < totalSamples; i++) {
+    const theta = (2 * Math.PI * i) / goldenRatio;
+    const phi = Math.acos(1 - (2 * (i + 0.5)) / totalSamples);
+    const lat = 90 - (phi * 180) / Math.PI;
+    const lon = (((theta * 180) / Math.PI + 180) % 360) - 180;
+
+    if (geoContains(land, [lon, lat])) {
+      const match = countryBounds.find(({ feature: c, bounds: [[minLon, minLat], [maxLon, maxLat]] }) => {
+        if (lat < minLat || lat > maxLat) return false;
+        const inLon = minLon <= maxLon ? lon >= minLon && lon <= maxLon : lon >= minLon || lon <= maxLon;
+        return inLon && geoContains(c, [lon, lat]);
+      });
+      const countryName = match?.feature.properties?.name || 'Landmass';
+      dots.push({
+        lon,
+        lat,
+        countryName,
+        region: mapCountryAndCoordsToRegion(countryName, lon, lat),
+      });
+    }
+  }
+
+  cachedAtlasData = { countries, land, graticule, dots };
+  return cachedAtlasData;
+}
+
 export function RegionalGlobeMap({
   leads,
   campaigns,
@@ -145,44 +204,8 @@ export function RegionalGlobeMap({
     moved: false,
   });
 
-  // Precompute real geography & spherical halftone dots once
-  const geoData = useMemo(() => {
-    const topology = worldAtlas as unknown as Topology<{
-      countries: GeometryCollection<CountryProps>;
-      land: GeometryCollection<Record<string, unknown>>;
-    }>;
-    const countries = feature(topology, topology.objects.countries) as FeatureCollection<
-      Geometry,
-      CountryProps
-    >;
-    const land = feature(topology, topology.objects.land);
-    const graticule = geoGraticule10();
-
-    // Generate Fibonacci sphere lattice (~9,500 samples -> ~2,750 land dots)
-    const dots: LandDot[] = [];
-    const totalSamples = 9500;
-    const goldenRatio = (1 + Math.sqrt(5)) / 2;
-
-    for (let i = 0; i < totalSamples; i++) {
-      const theta = (2 * Math.PI * i) / goldenRatio;
-      const phi = Math.acos(1 - (2 * (i + 0.5)) / totalSamples);
-      const lat = 90 - (phi * 180) / Math.PI;
-      const lon = (((theta * 180) / Math.PI + 180) % 360) - 180;
-
-      if (geoContains(land, [lon, lat])) {
-        const matchCountry = countries.features.find((c) => geoContains(c, [lon, lat]));
-        const countryName = matchCountry?.properties?.name || 'Landmass';
-        dots.push({
-          lon,
-          lat,
-          countryName,
-          region: mapCountryAndCoordsToRegion(countryName, lon, lat),
-        });
-      }
-    }
-
-    return { countries, land, graticule, dots };
-  }, []);
+  // Precompute real geography & spherical halftone dots once (cached at module level)
+  const geoData = useMemo(() => getAtlasData(), []);
 
   // Build live markers from real Firestore leads & active/onboarding campaigns ONLY
   const liveMarkers = useMemo<LiveGlobeMarker[]>(() => {

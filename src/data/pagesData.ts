@@ -1,9 +1,9 @@
-const s02Digital = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s02-digital.webp';
-const s02Email = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s02-email.webp';
-const s02Social = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s02-social.webp';
-const s04Digital = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s04-digital.webp';
-const s04Email = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s04-email.webp';
-const s04Social = 'https://cdn.hadicpanetwork.com/assets/extracted/sections/s04-social.webp';
+const s02Digital = 'https://hadicpanetwork.com/media/assets/extracted/sections/s02-digital.webp';
+const s02Email = 'https://hadicpanetwork.com/media/assets/extracted/sections/s02-email.webp';
+const s02Social = 'https://hadicpanetwork.com/media/assets/extracted/sections/s02-social.webp';
+const s04Digital = 'https://hadicpanetwork.com/media/assets/extracted/sections/s04-digital.webp';
+const s04Email = 'https://hadicpanetwork.com/media/assets/extracted/sections/s04-email.webp';
+const s04Social = 'https://hadicpanetwork.com/media/assets/extracted/sections/s04-social.webp';
 
 export interface ServicePillarDetail {
   number: string;
