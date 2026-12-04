@@ -147,7 +147,7 @@ export function ProcessSection({
               trigger: stage,
               start: 'top 68%',
               end: 'bottom 76%',
-              scrub: 0.25,
+              scrub: true,
               refreshPriority: 7,
             },
           }
@@ -442,6 +442,7 @@ export function ProcessSection({
             strokeWidth={32}
             strokeLinecap="round"
             strokeLinejoin="round"
+            style={{ willChange: 'stroke-dashoffset' }}
           />
         </svg>
 

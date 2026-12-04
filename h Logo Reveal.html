@@ -1,0 +1,213 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>h Logo Reveal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: one full-screen black stage, logo centred, single caption at the foot. Single dark look by design. */
+  :root {
+    --ink: #000000;
+    --brand: #F84F22;
+    --hint: #6b5a54;
+    --hint-hover: #b8a49c;
+    --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--ink);
+    color: var(--hint);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    box-sizing: border-box;
+  }
+  .stage {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+  .stage:focus-visible { outline: 2px solid var(--brand); outline-offset: -6px; }
+  svg.logo {
+    width: min(72vw, 52vh);
+    max-width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .hint {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 600ms ease, color 200ms ease;
+    pointer-events: none;
+  }
+  .hint.show { opacity: 1; }
+  .stage:hover .hint.show { color: var(--hint-hover); }
+</style>
+
+<div class="stage" id="stage" tabindex="0" role="button" aria-label="Replay logo animation">
+  <svg class="logo" viewBox="0 0 1157 1360" aria-hidden="true">
+    <defs>
+      <!-- nothing of the h shows below its baseline while it rises -->
+      <clipPath id="baseline"><rect x="-200" y="-800" width="1600" height="1929"/></clipPath>
+    </defs>
+
+    <!-- contact shadow, only while the ball bounces on the floor -->
+    <ellipse id="shadow" cx="849" cy="1131" rx="150" ry="10" fill="#F84F22" opacity="0"/>
+
+    <g clip-path="url(#baseline)">
+      <g id="h" transform="translate(0 1200)">
+        <rect x="162" y="253" width="242" height="875" rx="8" fill="var(--brand)"/>
+        <!-- the tapered cut where the shoulder tucks under the stem; the arch drawn next sets its lower edge -->
+        <path d="M 316 664 C 345 633 375 607 404 585 L 404 650 L 330 690 Z" fill="var(--ink)"/>
+        <path fill="var(--brand)" d="
+          M 398 1128 L 398 910
+          C 398 815 475 750 570 750
+          C 665 750 742 815 742 910
+          L 742 1120 Q 742 1128 750 1128
+          L 950 1128 Q 958 1128 958 1120
+          L 958 930
+          C 958 720 790 560 575 560
+          C 475 560 360 618 316 664
+          L 316 1128 Z"/>
+      </g>
+    </g>
+
+    <g id="ball" transform="translate(849 -400)">
+      <circle cx="0" cy="-155" r="155" fill="var(--brand)"/>
+    </g>
+  </svg>
+  <div class="hint" id="hint">Click to replay</div>
+</div>
+
+<script>
+(() => {
+  const ball = document.getElementById('ball');
+  const hGroup = document.getElementById('h');
+  const shadow = document.getElementById('shadow');
+  const hint = document.getElementById('hint');
+  const stage = document.getElementById('stage');
+
+  // Units are logo pixels (viewBox), time in seconds.
+  const G = 4200;            // gravity
+  const FLOOR = 1128;        // baseline of the h: the ball's bottom touches here
+  const REST = 535;          // ball bottom when it sits as the dot (centre 380 + r 155)
+  const START = -260;        // above the top of the screen
+  const E_FLOOR = 0.55;      // bounce energy kept on the floor
+  const E_REST = 0.34;       // softer settle on its final spot
+  const APEX = 380 - 120 + 155; // bottom of ball at the top of the final hop
+  const LAUNCH = Math.sqrt(2 * G * (FLOOR - APEX));
+  const H_RISE = 1200, H_DUR = 0.62;
+
+  let s, raf = null, last = 0;
+
+  function reset() {
+    s = { y: START, v: 0, hits: 0, mode: 'floor', squash: 0, hStart: null, t: 0, done: false };
+    hint.classList.remove('show');
+    hGroup.setAttribute('transform', `translate(0 ${H_RISE})`);
+    draw();
+  }
+
+  const easeOut = x => 1 - Math.pow(1 - x, 3);
+
+  function step(dt) {
+    s.t += dt;
+    s.v += G * dt;
+    s.y += s.v * dt;
+
+    if (s.mode === 'air' && s.v > 0 && s.y < REST) s.mode = 'rest';
+
+    const ground = s.mode === 'rest' ? REST : FLOOR;
+    if (s.mode !== 'air' && s.y >= ground) {
+      s.y = ground;
+      const impact = s.v;
+      s.squash = Math.min(0.3, impact / 11000);
+      if (s.mode === 'floor') {
+        s.hits++;
+        if (s.hits < 3) {
+          s.v = -impact * E_FLOOR;
+        } else {
+          s.v = -LAUNCH;           // the h springs up and throws the ball home
+          s.mode = 'air';
+          s.hStart = s.t - 0.06;
+        }
+      } else {
+        s.v = -impact * E_REST;
+        if (Math.abs(s.v) < 140) { s.v = 0; s.done = true; }
+      }
+    }
+    s.squash *= Math.exp(-dt * 16);
+  }
+
+  function draw() {
+    const stretch = s.done ? 0 : Math.min(0.07, Math.abs(s.v) / 50000);
+    const sy = 1 - s.squash + stretch;
+    const sx = 1 + s.squash * 0.85 - stretch * 0.6;
+    ball.setAttribute('transform', `translate(849 ${s.y}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})`);
+
+    if (s.mode === 'floor') {
+      const k = Math.max(0, Math.min(1, 1 - (FLOOR - s.y) / 1100));
+      shadow.setAttribute('rx', (60 + 110 * k).toFixed(1));
+      shadow.setAttribute('opacity', (0.05 + 0.25 * k * k).toFixed(3));
+    } else {
+      const o = Math.max(0, parseFloat(shadow.getAttribute('opacity')) - 0.04);
+      shadow.setAttribute('opacity', o.toFixed(3));
+    }
+
+    if (s.hStart !== null) {
+      const p = Math.min(1, (s.t - s.hStart) / H_DUR);
+      hGroup.setAttribute('transform', `translate(0 ${(H_RISE * (1 - easeOut(Math.max(0, p)))).toFixed(2)})`);
+    }
+  }
+
+  function frame(now) {
+    let dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    // sub-steps keep contacts crisp
+    for (let i = 0; i < 4; i++) step(dt / 4);
+    draw();
+    const hDone = s.hStart !== null && s.t - s.hStart >= H_DUR;
+    if (s.done && hDone) {
+      s.squash = 0; draw();
+      hint.classList.add('show');
+      raf = null;
+      return;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function showFinal() {
+    s = { y: REST, v: 0, hits: 3, mode: 'rest', squash: 0, hStart: -1, t: 1, done: true };
+    draw();
+    hGroup.setAttribute('transform', 'translate(0 0)');
+    shadow.setAttribute('opacity', '0');
+    hint.classList.add('show');
+  }
+
+  function play(delay) {
+    if (raf) cancelAnimationFrame(raf);
+    reset();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { showFinal(); return; }
+    setTimeout(() => {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }, delay);
+  }
+
+  stage.addEventListener('click', () => play(250));
+  stage.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(250); }
+  });
+
+  play(700);
+})();
+</script>
+
+</body></html>

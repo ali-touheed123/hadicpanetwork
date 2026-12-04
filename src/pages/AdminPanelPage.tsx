@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { HLogoMark } from '../components/HLogoMark';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   ArrowLeft,
@@ -447,7 +448,11 @@ export function AdminPanelPage({
         }`}
       >
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 rounded-full border-2 border-[#DD5036] border-t-transparent animate-spin mx-auto" />
+          <HLogoMark
+            animate="loop"
+            className="w-12 h-12 mx-auto"
+            cutoutBg={isNight ? '#11100E' : '#FAF8F5'}
+          />
           <div className="text-xs font-semibold uppercase tracking-[0.16em] opacity-65">
             Verifying Operations Session
           </div>
@@ -659,10 +664,9 @@ export function AdminPanelPage({
             type="button"
             onClick={() => onNavigateRoute('/')}
             title="View Public Website"
-            className="inline-flex items-baseline text-[18px] font-extrabold tracking-tight text-[#F3EDE6] cursor-pointer"
+            className="w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer hover:bg-white/5 transition-colors"
           >
-            <span>H</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-[#DD5036] ml-0.5" />
+            <HLogoMark animate="mount" className="w-7 h-7" cutoutBg="#141414" />
           </button>
 
           <nav aria-label="Admin sections" className="flex flex-col items-center gap-2.5 w-full px-3">
