@@ -110,3 +110,23 @@
     display: none;
   }
 }
+
+
+@keyframes dev-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-dev-float {
+  animation: dev-float 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dev-float {
+    animation: none;
+  }
+}

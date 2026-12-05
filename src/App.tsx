@@ -5,6 +5,7 @@ import Lenis from 'lenis';
 import { ArrowUpRight, Calendar } from 'lucide-react';
 const arrowVermilion = 'https://hadicpanetwork.com/media/assets/extracted/arrow-vermilion.webp';
 import { Navbar } from './components/Navbar';
+import { DeveloperSignature } from './components/DeveloperSignature';
 import {
   DesktopCollageLayers,
   MobileCollageStage,
@@ -938,6 +939,8 @@ export default function App() {
         type={legalModalType}
         onClose={() => setLegalModalType(null)}
       />
+
+      <DeveloperSignature />
     </main>
   );
 }
