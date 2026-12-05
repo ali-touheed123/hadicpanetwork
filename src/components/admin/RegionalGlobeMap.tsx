@@ -172,6 +172,7 @@ export function RegionalGlobeMap({
   onOpenCreateLead?: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dotRevealStartRef = useRef<number | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<TargetRegion>('North America');
   const [clickedArea, setClickedArea] = useState<{
     name: string;
@@ -446,11 +447,18 @@ export function RegionalGlobeMap({
         ctx.fill();
       }
 
-      // 4. Dotted Halftone Continents
+      // 4. Dotted Halftone Continents (progressive radar-wave reveal on mount)
+      if (dotRevealStartRef.current === null) {
+        dotRevealStartRef.current = performance.now();
+      }
+      const revealElapsed = performance.now() - dotRevealStartRef.current;
+      const revealRatio = Math.min(1, revealElapsed / 750);
+      const visibleDotCount = Math.floor(revealRatio * geoData.dots.length);
+
       const centerGeo: [number, number] = [-rotationRef.current[0], -rotationRef.current[1]];
       const dotBaseColor = isNight ? 'rgba(234, 227, 219, 0.28)' : 'rgba(30, 30, 30, 0.24)';
 
-      for (let i = 0; i < geoData.dots.length; i++) {
+      for (let i = 0; i < visibleDotCount; i++) {
         const dot = geoData.dots[i];
         const dLon = ((dot.lon - centerGeo[0]) * Math.PI) / 180;
         const lat1 = (centerGeo[1] * Math.PI) / 180;

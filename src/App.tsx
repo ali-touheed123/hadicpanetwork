@@ -940,7 +940,7 @@ export default function App() {
         onClose={() => setLegalModalType(null)}
       />
 
-      <DeveloperSignature />
+      {currentRoute !== '/admin' && <DeveloperSignature />}
     </main>
   );
 }
