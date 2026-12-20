@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { HLogoMark } from '../components/HLogoMark';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  mapSupabaseUser,
+  signInWithEmailAdmin,
+  signInWithGoogleAdmin,
+  signOutAdmin,
+  supabase,
+  testSupabaseConnection,
+  type AdminAuthUser,
+} from '../lib/supabase';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -27,12 +35,6 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react';
-import {
-  auth,
-  signInWithGoogleAdmin,
-  signOutAdmin,
-  testFirestoreConnection,
-} from '../lib/firebase';
 import {
   addAdminMember,
   DEFAULT_WORKSPACE_SETTINGS,
@@ -144,7 +146,9 @@ export function AdminPanelPage({
   };
 
   // Auth State
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AdminAuthUser | null>(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -184,8 +188,9 @@ export function AdminPanelPage({
   const [adminAddError, setAdminAddError] = useState('');
 
   useEffect(() => {
-    testFirestoreConnection();
-    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+    void testSupabaseConnection();
+    const syncUser = async (rawUser: Parameters<typeof mapSupabaseUser>[0]) => {
+      const nextUser = mapSupabaseUser(rawUser);
       setUser(nextUser);
       if (!nextUser) {
         setIsAuthorized(false);
@@ -199,8 +204,15 @@ export function AdminPanelPage({
       );
       setIsAuthorized(allowed);
       setAuthLoading(false);
+    };
+
+    void supabase.auth.getSession().then(({ data }) => syncUser(data.session?.user ?? null));
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      void syncUser(session?.user ?? null);
     });
-    return () => unsub();
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -306,6 +318,21 @@ export function AdminPanelPage({
       activePipeline: activePipeline + activeRetainers,
     };
   }, [leads, campaigns]);
+
+  const handleEmailSignIn = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setSigningIn(true);
+    try {
+      await signInWithEmailAdmin(authEmail, authPassword);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Invalid email or password.'
+      );
+    } finally {
+      setSigningIn(false);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     setAuthError('');
@@ -534,7 +561,7 @@ export function AdminPanelPage({
               </li>
               <li className="flex items-center gap-3">
                 <CheckCircle2 className="w-4 h-4 text-[#DD5036] shrink-0" />
-                <span>Role-protected Firebase authentication</span>
+                <span>Role-protected Supabase authentication</span>
               </li>
               <li className="flex items-center gap-3">
                 <CheckCircle2 className="w-4 h-4 text-[#DD5036] shrink-0" />
@@ -545,7 +572,7 @@ export function AdminPanelPage({
 
           <div className="relative z-10 flex items-center gap-2 text-xs text-[#EAE3DB]/55">
             <Lock className="w-3.5 h-3.5 text-[#DD5036]" />
-            <span>Denver CO · Encrypted Firestore Pipeline</span>
+            <span>Denver CO · Encrypted Supabase Pipeline</span>
           </div>
         </div>
 
@@ -594,12 +621,50 @@ export function AdminPanelPage({
               </div>
             )}
 
-            <div className="mt-7 space-y-3">
+            <form onSubmit={handleEmailSignIn} className="mt-6 space-y-3">
+              <input
+                type="email"
+                required
+                placeholder="Admin Email"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none ${
+                  isNight
+                    ? 'bg-[#181613] border-white/15 text-[#F3EDE6] placeholder:text-[#EAE3DB]/40 focus:border-[#DD5036]'
+                    : 'bg-[#FAF8F5] border-[#141414]/15 text-[#141414] placeholder:text-[#171717]/40 focus:border-[#DD5036]'
+                }`}
+              />
+              <input
+                type="password"
+                required
+                placeholder="Password"
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none ${
+                  isNight
+                    ? 'bg-[#181613] border-white/15 text-[#F3EDE6] placeholder:text-[#EAE3DB]/40 focus:border-[#DD5036]'
+                    : 'bg-[#FAF8F5] border-[#141414]/15 text-[#141414] placeholder:text-[#171717]/40 focus:border-[#DD5036]'
+                }`}
+              />
+              <button
+                type="submit"
+                disabled={signingIn}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#DD5036] hover:bg-[#c8432b] text-[#141414] font-semibold text-[14px] py-3 px-5 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <span>{signingIn ? 'Signing in...' : 'Sign In'}</span>
+              </button>
+            </form>
+
+            <div className="mt-3 space-y-3">
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={signingIn}
-                className="w-full inline-flex items-center justify-center gap-3 rounded-full bg-[#DD5036] hover:bg-[#c8432b] text-[#141414] font-semibold text-[14px] py-3.5 px-5 transition-colors cursor-pointer disabled:opacity-60"
+                className={`w-full inline-flex items-center justify-center gap-3 rounded-full border font-semibold text-[13px] py-3 px-5 transition-colors cursor-pointer disabled:opacity-60 ${
+                  isNight
+                    ? 'border-white/15 text-[#F3EDE6] hover:border-[#DD5036]'
+                    : 'border-[#141414]/15 text-[#141414] hover:border-[#141414]'
+                }`}
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24">
                   <path
@@ -1688,7 +1753,7 @@ export function AdminPanelPage({
               <div className={`lg:col-span-6 rounded-2xl border p-6 space-y-4 ${cardCls}`}>
                 <h2 className="text-xl font-extrabold">Authorized Team Operators</h2>
                 <p className={`text-[12.5px] ${mutedCls}`}>
-                  Bootstrapped owners (`alitouheed.2005@gmail.com` &amp; `haiderhai@hadicpanetwork.com`) always retain console access. Add additional verified managers by Firebase UID below.
+                  Bootstrapped owners (`alitouheed.2005@gmail.com` &amp; `haiderhai@hadicpanetwork.com`) always retain console access. Add additional verified managers by Supabase User UUID below.
                 </p>
 
                 {admins.length > 0 && (
@@ -1737,7 +1802,7 @@ export function AdminPanelPage({
                   <input
                     type="text"
                     required
-                    placeholder="Firebase Auth UID"
+                    placeholder="Supabase User UUID"
                     value={newAdminUid}
                     onChange={(e) => setNewAdminUid(e.target.value)}
                     className={`w-full rounded-lg border px-3 py-2 text-[13px] outline-none ${inputCls}`}

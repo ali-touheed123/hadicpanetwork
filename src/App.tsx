@@ -48,7 +48,7 @@ import {
   type AppRoute,
 } from './lib/routing';
 import { usePageSeo } from './lib/seo';
-import { testFirestoreConnection } from './lib/firebase';
+import { testSupabaseConnection } from './lib/supabase';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -98,7 +98,7 @@ export default function App() {
   usePageSeo(currentRoute);
 
   useEffect(() => {
-    testFirestoreConnection();
+    void testSupabaseConnection();
   }, []);
 
   useEffect(() => {

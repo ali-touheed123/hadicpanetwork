@@ -1,10 +1,9 @@
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
   findCountryByNameOrCode,
   resolveGeoForRecord,
   type TargetRegion,
 } from '../data/countries';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { supabase } from './supabase';
 
 export type { TargetRegion };
 
@@ -125,7 +124,8 @@ export async function submitLead(input: LeadSubmissionInput): Promise<LeadRecord
   const safeEmail = clip(input.email, 160);
   const safeSourcePage = clip(input.sourcePage || '/', 120) || '/';
 
-  const firestorePayload: Record<string, unknown> = {
+  const rowPayload = {
+    id: leadId,
     type: input.type,
     name: clip(input.name, 120),
     email: safeEmail,
@@ -133,53 +133,51 @@ export async function submitLead(input: LeadSubmissionInput): Promise<LeadRecord
     company: clip(input.company, 140),
     website: clip(input.website, 200),
     services: safeServices,
-    preferredDay: clip(input.preferredDay, 60),
-    preferredSlot: clip(input.preferredSlot, 60),
+    preferred_day: clip(input.preferredDay, 60),
+    preferred_slot: clip(input.preferredSlot, 60),
     timezone: safeTimezone,
     budget: clip(input.budget, 80),
     region: resolvedGeo.region,
     country: clip(input.country || resolvedGeo.country, 100),
-    countryCode: clip(input.countryCode || resolvedGeo.countryCode, 8),
+    country_code: clip(input.countryCode || resolvedGeo.countryCode, 8),
     lat: Math.max(-90, Math.min(90, resolvedGeo.lat)),
     lng: Math.max(-180, Math.min(180, resolvedGeo.lng)),
     notes: clip(input.notes, 2000),
-    internalNotes: '',
-    sourcePage: safeSourcePage,
+    internal_notes: '',
+    source_page: safeSourcePage,
     context: clip(input.context, 140),
     status: 'new' as const,
-    estimatedValue: 0,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    estimated_value: 0,
   };
 
-  try {
-    await setDoc(doc(db, 'leads', leadId), firestorePayload);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `leads/${leadId}`);
+  const { error } = await supabase.from('landing_leads').insert(rowPayload);
+  if (error) {
+    console.error('Supabase Lead Insert Error:', error);
+    throw new Error(error.message);
   }
 
   const record: LeadRecord = {
     ...input,
     id: leadId,
-    name: String(firestorePayload.name),
+    name: rowPayload.name,
     email: safeEmail,
-    phone: String(firestorePayload.phone),
-    company: String(firestorePayload.company),
-    website: String(firestorePayload.website),
+    phone: rowPayload.phone,
+    company: rowPayload.company,
+    website: rowPayload.website,
     services: safeServices,
-    preferredDay: String(firestorePayload.preferredDay),
-    preferredSlot: String(firestorePayload.preferredSlot),
+    preferredDay: rowPayload.preferred_day,
+    preferredSlot: rowPayload.preferred_slot,
     timezone: safeTimezone,
-    budget: String(firestorePayload.budget),
+    budget: rowPayload.budget,
     region: resolvedGeo.region,
-    country: String(firestorePayload.country),
-    countryCode: String(firestorePayload.countryCode),
-    lat: Number(firestorePayload.lat),
-    lng: Number(firestorePayload.lng),
-    notes: String(firestorePayload.notes),
+    country: rowPayload.country,
+    countryCode: rowPayload.country_code,
+    lat: rowPayload.lat,
+    lng: rowPayload.lng,
+    notes: rowPayload.notes,
     internalNotes: '',
     sourcePage: safeSourcePage,
-    context: String(firestorePayload.context),
+    context: rowPayload.context,
     status: 'new',
     estimatedValue: 0,
     createdAt: nowIso,

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install --legacy-peer-deps",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://ad-trackhig-software.vercel.app/api/$1"
+    },
+    {
+      "source": "/go-go",
+      "destination": "https://ad-trackhig-software.vercel.app/go-go"
+    },
+    {
+      "source": "/postback",
+      "destination": "https://ad-trackhig-software.vercel.app/postback"
+    },
+    {
+      "source": "/healthz",
+      "destination": "https://ad-trackhig-software.vercel.app/healthz"
+    },
+    {
+      "source": "/ba-assets/(.*)",
+      "destination": "https://ad-trackhig-software.vercel.app/ba-assets/$1"
+    },
+    {
+      "source": "/login",
+      "destination": "https://ad-trackhig-software.vercel.app/login"
+    },
+    {
+      "source": "/apply",
+      "destination": "https://ad-trackhig-software.vercel.app/apply"
+    },
+    {
+      "source": "/forgot",
+      "destination": "https://ad-trackhig-software.vercel.app/forgot"
+    },
+    {
+      "source": "/accept-invite",
+      "destination": "https://ad-trackhig-software.vercel.app/accept-invite"
+    },
+    {
+      "source": "/app",
+      "destination": "https://ad-trackhig-software.vercel.app/app"
+    },
+    {
+      "source": "/app/(.*)",
+      "destination": "https://ad-trackhig-software.vercel.app/app/$1"
+    },
+    {
+      "source": "/partner",
+      "destination": "https://ad-trackhig-software.vercel.app/partner"
+    },
+    {
+      "source": "/partner/(.*)",
+      "destination": "https://ad-trackhig-software.vercel.app/partner/$1"
+    },
+    {
+      "source": "/platform",
+      "destination": "https://ad-trackhig-software.vercel.app/platform"
+    },
+    {
+      "source": "/platform/(.*)",
+      "destination": "https://ad-trackhig-software.vercel.app/platform/$1"
+    },
+    {
+      "source": "/((?!assets/|src/assets/|.*\\..*).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
