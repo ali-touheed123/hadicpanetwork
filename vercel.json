@@ -3,6 +3,10 @@
   "installCommand": "npm install --legacy-peer-deps",
   "rewrites": [
     {
+      "source": "/media/(.*)",
+      "destination": "https://cdn.hadicpanetwork.com/$1"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://ad-trackhig-software.vercel.app/api/$1"
     },
